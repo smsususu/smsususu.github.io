@@ -95,12 +95,12 @@
         border-bottom: 1px solid var(--line);
         margin-top: 18px;
       }
-      .toc-inner { display: flex; flex-direction: column; gap: 0; }
+      .toc-inner { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
       .toc-inner::-webkit-scrollbar { display: none; }
       .toc a {
-        flex: none; display: flex; align-items: center; min-height: 44px;
-        padding: 4px 2px; font-size: 14px; font-weight: 700; text-decoration: none; color: var(--ink-soft);
-        border-bottom: 1px solid var(--line); transition: color .15s, border-color .15s;
+        flex: none; display: inline-flex; align-items: center; min-height: 44px;
+        padding: 4px 12px; font-size: 13.5px; font-weight: 700; text-decoration: none; color: var(--ink-soft);
+        border-bottom: 2px solid transparent; transition: color .15s, border-color .15s;
       }
       .toc a:hover { color: var(--ink); border-bottom-color: var(--ink); }
       .toc a:active { transform: scale(.97); }
@@ -196,7 +196,7 @@
         .media-item { grid-template-columns: 1fr; }
         .media-actions { flex-direction: row; flex-wrap: wrap; }
         .section-head p { display: none; }
-        .toc-inner { overflow-x: visible; }
+        .toc-inner { flex-wrap: wrap; overflow-x: visible; }
       }
       @media (prefers-reduced-motion: reduce) {
         html { scroll-behavior: auto; }

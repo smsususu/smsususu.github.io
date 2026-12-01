@@ -126,6 +126,14 @@ section{padding:52px 0 4px;scroll-margin-top:70px}
 .result{margin-top:18px;background:#101018;color:#fff;border:3px solid #101018;box-shadow:6px 6px 0 #000;padding:20px;text-align:center}
 .result .px{color:var(--yellow);font-size:15px}
 .result p{font-family:var(--px);font-size:clamp(19px,5vw,26px);margin:8px 0 0;line-height:1.6}
+/* invite */
+.invite{margin-top:52px;padding:18px;text-align:center}
+.invite .px{font-size:15px;color:#d33}
+.invite h2{font-size:17px;font-weight:900;margin:6px 0 4px}
+.invite p{font-size:13.5px;color:#3c3c50;margin:4px auto;max-width:40em}
+.invite .code{display:inline-block;font-family:var(--px);font-size:30px;letter-spacing:.22em;background:#101018;color:var(--yellow);padding:6px 14px 6px 22px;margin:10px 0 4px}
+.invite .copy{display:inline-flex;align-items:center;min-height:44px;margin-left:10px;padding:6px 16px;border:3px solid #101018;box-shadow:3px 3px 0 #101018;background:#fff;font-weight:900;font-size:14px;cursor:pointer;vertical-align:middle}
+.invite .copy:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #101018}
 /* footer */
 footer{margin-top:56px;background:#101018;color:#cfcfe8;padding:30px 0 40px}
 footer h2{font-family:var(--px);color:#fff;font-size:20px;margin:0 0 12px}
@@ -314,6 +322,14 @@ footer .copy{font-size:12px;color:#8a8ab0;margin-top:18px}
   <div class="result rv"><span class="px">- RESULT -</span><p>3つのメディアで、制作から投稿までの<br>自動化に成功。1人で維持できています。</p></div>
 </section>
 
+<section class="win invite rv" aria-labelledby="invite-h">
+  <span class="px">- INVITE -</span>
+  <h2 id="invite-h">これからMuseを始める人へ</h2>
+  <p>このページの制作物もお世話になっているAIアシスタント「Muse」。始める時は、私の招待コードを使ってもらえると嬉しいです。</p>
+  <div><span class="code" id="invite-code">92GYFL</span><button type="button" class="copy" id="copy-code">コピーする</button></div>
+  <p>入力は、Museに参加してから<strong>48時間以内</strong>に。アプリなら Settings &gt; Redeem token、ウェブ（muse.ai）なら Settings &gt; General &gt; Usage &gt; Redeem invite code から入力できます。</p>
+</section>
+
 </main>
 
 <footer><div class="wrap">
@@ -344,6 +360,11 @@ footer .copy{font-size:12px;color:#8a8ab0;margin-top:18px}
   })});
   var io=('IntersectionObserver' in window)?new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{threshold:.12}):null;
   document.querySelectorAll('.rv').forEach(function(el){if(io){io.observe(el)}else{el.classList.add('in')}});
+  var cb=document.getElementById('copy-code');
+  if(cb){cb.addEventListener('click',function(){
+    var done=function(){cb.textContent='コピーしました ✓';setTimeout(function(){cb.textContent='コピーする'},2000)};
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText('92GYFL').then(done,done)}else{done()}
+  })}
   var sb=document.getElementById('stats-box');
   if(sb){if(io){io.observe(sb)}else{sb.classList.add('in')}}
 })();

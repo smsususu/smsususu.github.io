@@ -13,7 +13,7 @@ const UID_KEY = "atogaki_uid";
 const GROUP_KEY = "atogaki_group";
 const PID_KEY = "atogaki_pid"; // 参加番号（例 A03）。頭の文字で群が決まる
 const LOG_MAX = 500;
-const APP_VERSION = "v7";
+const APP_VERSION = "v7.1";
 const ENDPOINT = String(window.HITOKUCHI_ENDPOINT || "").trim();
 const SEQ_KEY = "atogaki_seq";
 
@@ -62,7 +62,7 @@ const state = {
 const el = {};
 [
   "progress", "menu-button",
-  "cover", "cover-date", "cover-start", "cover-pid", "cover-pid-hint",
+  "cover", "cover-date", "cover-start",
   "home", "home-today", "home-liked",
   "library", "library-heading", "library-list", "library-back",
   "reader", "reader-head", "page-text", "page-indicator",
@@ -142,23 +142,29 @@ function normalizePid(raw) {
 function getPid() {
   try { return normalizePid(localStorage.getItem(PID_KEY)); } catch (e) { return null; }
 }
+// 群の決め方（v7.1）：URLの ?g=a / ?g=b → この端末で前に決めた群 → 初めての端末は無作為に半々で決めて保存
+let GROUP_SOURCE = "saved";
 function resolveGroup() {
   let group = null;
   try {
     const param = new URLSearchParams(location.search).get("g");
     if (param === "a" || param === "b") {
       group = param;
+      GROUP_SOURCE = "url";
       localStorage.setItem(GROUP_KEY, group);
     } else {
-      const pid = getPid();
-      if (pid) group = pid[0].toLowerCase();
-      else {
-        const saved = localStorage.getItem(GROUP_KEY);
-        if (saved === "a" || saved === "b") group = saved;
-      }
+      const saved = localStorage.getItem(GROUP_KEY);
+      if (saved === "a" || saved === "b") group = saved;
     }
   } catch (e) { /* 無視 */ }
-  return group || "a";
+  if (!group) {
+    let r = Math.random();
+    try { if (window.crypto && crypto.getRandomValues) r = crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296; } catch (e) { /* Math.random のまま */ }
+    group = r < 0.5 ? "a" : "b";
+    GROUP_SOURCE = "random";
+    try { localStorage.setItem(GROUP_KEY, group); } catch (e) { /* 保存できなくてもその回は使う */ }
+  }
+  return group;
 }
 let GROUP = resolveGroup();
 const DAY = window.ATOGAKI_DAY || 1;
@@ -243,7 +249,7 @@ function buildResultText() {
   const finished = data.works.filter((w) => w.finished).length;
   const dropped = data.works.filter((w) => w.dropped).length;
   const liked = data.works.filter((w) => w.liked).length;
-  const head = `ひとくち文庫の結果｜番号 ${data.pid || "未入力"}｜${data.day}日目｜読み終えた ${finished}/${data.works.length}・やめた ${dropped}・いいね ${liked}・開いた日数 ${data.days.length}`;
+  const head = `ひとくち文庫の結果｜${data.group === "b" ? "B群" : "A群"}｜${data.day}日目｜読み終えた ${finished}/${data.works.length}・やめた ${dropped}・いいね ${liked}・開いた日数 ${data.days.length}`;
   return `${head}\n${JSON.stringify(data)}`;
 }
 
@@ -331,8 +337,6 @@ function showCover() {
   const weekdays = ["日", "月", "火", "水", "木", "金", "土"];
   el["cover-date"].textContent =
     `${now.getFullYear()}年${now.getMonth() + 1}月${now.getDate()}日（${weekdays[now.getDay()]}）・今日の${WORKS.length}本`;
-  el["cover-pid"].value = getPid() || "";
-  el["cover-pid-hint"].textContent = "";
   showScreen("cover");
 }
 
@@ -541,12 +545,6 @@ function startReread(index) {
 // ---- イベント ----
 
 el["cover-start"].addEventListener("click", () => {
-  if (!applyPid(el["cover-pid"].value)) {
-    el["cover-pid-hint"].textContent = "番号は A か B と数字で入れてください（例 A03）。";
-    el["cover-pid"].focus();
-    return;
-  }
-  el["cover-pid-hint"].textContent = "";
   markCoverSeen();
   if (state.index >= WORKS.length) {
     showComplete();
@@ -741,7 +739,7 @@ el["quit-skip"].addEventListener("click", () => {
 // ---- 初期表示 ----
 
 loadState();
-logEvent("open", { date: localDate(Date.now()), group: GROUP, day: DAY });
+logEvent("open", { date: localDate(Date.now()), group: GROUP, gsrc: GROUP_SOURCE, day: DAY });
 if (!coverSeen()) {
   showCover();
 } else if (state.index >= WORKS.length) {

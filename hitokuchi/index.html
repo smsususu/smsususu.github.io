@@ -10,9 +10,6 @@
 <link rel="stylesheet" href="style.css">
 <style>
 /* v6で足した部品だけ（style.css は変えない） */
-.cover-pid { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 4px 0 18px; font-size: 13px; color: var(--muted, #666); }
-.cover-pid input { width: 9em; padding: 8px 10px; font-size: 16px; text-align: center; letter-spacing: .1em; border: 1px solid currentColor; border-radius: 8px; background: transparent; color: inherit; text-transform: uppercase; }
-.cover-pid-hint { min-height: 1.4em; margin: -10px 0 8px; font-size: 13px; }
 .sheet-copy-status { margin: 0 16px; font-size: 13px; }
 .sheet-copy-fallback { display: block; width: calc(100% - 32px); margin: 6px 16px; font-size: 12px; }
 /* v7で足した部品：匿名の記録の案内・お問い合わせ */
@@ -42,10 +39,6 @@
     <p id="cover-date" class="cover-date"></p>
     <h1 class="cover-title">ひとくち文庫</h1>
     <p class="cover-lead">タイトルも作者も伏せた掌編が、今日の5本。<br>読み終えたときだけ、明かされます。</p>
-    <label class="cover-pid">参加番号（案内に書いてある番号）
-      <input id="cover-pid" type="text" maxlength="4" inputmode="latin" autocomplete="off" autocapitalize="characters" placeholder="例 A03">
-    </label>
-    <p id="cover-pid-hint" class="cover-pid-hint" role="status"></p>
     <button id="cover-start" type="button" class="primary-button">読む</button>
     <p class="cover-help">右タップで進む・左端タップで戻る</p>
     <p class="cover-notice">よりよくするため、読書の記録（読み終えたか・秒数・いいね・コメントなど）を匿名で集めています。</p>

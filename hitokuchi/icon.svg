@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="113" fill="#111"/>
+  <polygon points="256,108 102,90 102,282 256,264" fill="#fff"/>
+  <polygon points="256,108 410,90 410,282 256,264" fill="#fff"/>
+  <line x1="256" y1="108" x2="256" y2="264" stroke="#111" stroke-width="7"/>
+  <g stroke="#111" stroke-width="9" stroke-linecap="round">
+    <line x1="136" y1="132" x2="226" y2="139"/>
+    <line x1="136" y1="168" x2="226" y2="175"/>
+    <line x1="136" y1="204" x2="226" y2="211"/>
+    <line x1="136" y1="240" x2="226" y2="247"/>
+    <line x1="286" y1="139" x2="376" y2="132"/>
+    <line x1="286" y1="175" x2="376" y2="168"/>
+    <line x1="286" y1="211" x2="376" y2="204"/>
+    <line x1="286" y1="247" x2="376" y2="240"/>
+  </g>
+  <circle cx="410" cy="90" r="40" fill="#111"/>
+  <text x="256" y="400" text-anchor="middle" font-family="'Hiragino Mincho ProN','Yu Mincho','Noto Serif CJK JP',serif" font-weight="bold" font-size="82" fill="#fff">ひとくち文庫</text>
+</svg>

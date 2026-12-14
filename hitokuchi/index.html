@@ -2,113 +2,77 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>ひとくち文庫 テスト版</title>
 <meta name="robots" content="noindex">
-<meta name="claude:search" content="掌編読書サービス『ひとくち文庫』のテスト版。タイトルと作者を伏せた短い小説を、本数の上限なく続けて、本文をタップしてページ送りで読み、読み終えるとタイトルと作者が明かされる。白黒の静かな読書画面。">
-<meta name="description" content="タイトルも作者も伏せた掌編を、好きなだけ続けて読む。">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>ひとくち文庫</title>
+<meta name="description" content="タイトルも作者も伏せた掌編が、ランダムに。読み終えたときだけ、明かされます。">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<meta property="og:title" content="ひとくち文庫">
+<meta property="og:description" content="タイトルも作者も伏せた掌編が、ランダムに。読み終えたときだけ、明かされます。">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://smsususu.github.io/hitokuchi/icon.svg">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="style.css">
-<style>
-/* v6で足した部品だけ（style.css は変えない） */
-.sheet-copy-status { margin: 0 16px; font-size: 13px; }
-.sheet-copy-fallback { display: block; width: calc(100% - 32px); margin: 6px 16px; font-size: 12px; }
-/* v7で足した部品：匿名の記録の案内・お問い合わせ */
-.cover-notice { margin: 14px 0 0; font-size: 13px; line-height: 1.6; opacity: .75; text-align: center; }
-.sheet-notice { margin: 4px 16px 10px; font-size: 12px; line-height: 1.6; opacity: .7; }
-#contact-backdrop { position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end; justify-content: center; background: rgba(0,0,0,.35); }
-#contact-backdrop[hidden] { display: none; }
-#contact-sheet { width: 100%; max-width: 560px; max-height: 90%; overflow-y: auto; padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); border-radius: 16px 16px 0 0; background: var(--bg, #fff); color: var(--text, #111); display: flex; flex-direction: column; gap: 10px; }
-#contact-sheet h3 { margin: 0; font-size: 17px; }
-#contact-sheet p { margin: 0; font-size: 13px; line-height: 1.6; }
-#contact-sheet textarea, #contact-sheet input { width: 100%; padding: 10px; font: inherit; font-size: 16px; border: 1px solid var(--border, #ddd); border-radius: 8px; background: transparent; color: inherit; }
-.contact-head { display: flex; justify-content: space-between; align-items: center; }
-</style>
 </head>
 <body>
 <div id="app">
-  <!-- 進捗セグメント -->
   <div id="progress" aria-hidden="true"></div>
-
-  <!-- メニューボタン（3本線） -->
   <button id="menu-button" type="button" aria-label="メニュー" aria-haspopup="dialog" aria-expanded="false" aria-controls="sheet">
     <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
   </button>
 
-  <!-- 表紙（初回のみ） -->
   <section id="cover" class="screen" hidden>
     <p id="cover-date" class="cover-date"></p>
     <h1 class="cover-title">ひとくち文庫</h1>
-    <p class="cover-lead">タイトルも作者も伏せた掌編を、好きなだけ。<br>読み終えたときだけ、明かされます。</p>
+    <p class="cover-lead">タイトルも作者も伏せた掌編が、ランダムに。<br>読み終えたときだけ、明かされます。</p>
     <button id="cover-start" type="button" class="primary-button">読む</button>
     <p class="cover-help">右タップで進む・左端タップで戻る</p>
-    <p class="cover-notice">よりよくするため、読書の記録（読み終えたか・秒数・いいね・コメントなど）を匿名で集めています。</p>
   </section>
 
-  <!-- ホーム -->
   <section id="home" class="screen" hidden>
     <h2 class="home-title">ひとくち文庫</h2>
-    <button id="home-today" type="button" class="primary-button">読む</button>
+    <button id="home-random" type="button" class="primary-button">ランダムに読む</button>
+    <p id="home-stats" class="home-stats"></p>
     <div class="shelf-buttons">
       <button id="home-liked" type="button" class="shelf-button"></button>
+      <button id="home-saved" type="button" class="shelf-button"></button>
     </div>
   </section>
 
-  <!-- 棚（いいね） -->
   <section id="library" class="screen" hidden>
     <h2 id="library-heading" class="screen-heading"></h2>
     <div id="library-list" class="library-list"></div>
     <button id="library-back" type="button" class="text-button">ホームに戻る</button>
   </section>
 
-  <!-- 本文 -->
   <section id="reader" class="screen" hidden>
     <p id="reader-head" class="reader-head" hidden></p>
     <div id="page-text" class="page-text"></div>
     <p id="page-indicator" class="page-indicator"></p>
   </section>
 
-  <!-- 開示 -->
   <section id="reveal" class="screen" hidden>
-    <div class="reveal-inner">
-      <p class="screen-label" id="reveal-count"></p>
-      <h2 id="reveal-title" class="reveal-title"></h2>
-      <p id="reveal-author" class="reveal-author"></p>
-      <p id="reveal-ai-label" class="ai-label" hidden>AI</p>
-      <p id="reveal-note" class="reveal-note" hidden></p>
-      <p id="reveal-source" class="reveal-source" hidden></p>
-      <!-- 左：コメント（押した人だけ開く）／中央：いいね／右：次の作品へ -->
-      <div class="reveal-actions">
-        <button id="reveal-comment" type="button" class="round-action" aria-haspopup="dialog" aria-controls="comment-sheet">
-          <span class="round-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 5h14v10H10l-4 4v-4H5z"/></svg></span>
-          <span class="round-label" id="reveal-comment-label">コメント</span>
-        </button>
-        <button id="reveal-like" type="button" class="round-action round-main" aria-pressed="false">
-          <span class="round-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></span>
-          <span class="round-label">いいね</span>
-        </button>
-        <button id="reveal-next" type="button" class="round-action">
-          <span class="round-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span>
-          <span class="round-label" id="reveal-next-label"></span>
-        </button>
-      </div>
-      <div class="reveal-sub">
-        <button id="reveal-back" type="button" class="text-button">本文に戻る</button>
-      </div>
+    <p class="screen-label" id="reveal-count"></p>
+    <h2 id="reveal-title" class="reveal-title"></h2>
+    <p id="reveal-author" class="reveal-author"></p>
+    <p id="reveal-ai-label" class="ai-label" hidden>AI</p>
+    <p id="reveal-footer" class="reveal-footer"></p>
+    <div class="reveal-actions">
+      <button id="reveal-like" type="button" class="action-button" aria-pressed="false">いいね</button>
+      <button id="reveal-save" type="button" class="action-button" aria-pressed="false">保存</button>
     </div>
+    <div class="comments">
+      <h3 class="comments-heading">感想</h3>
+      <div id="comment-list" class="comment-list"></div>
+      <input id="comment-name" class="comment-name" type="text" maxlength="20" placeholder="表示名" autocomplete="nickname">
+      <textarea id="comment-input" class="comment-input" maxlength="200" rows="2" placeholder="読み終えた感想を書く"></textarea>
+      <button id="comment-post" type="button" class="action-button">投稿する</button>
+    </div>
+    <button id="reveal-next" type="button" class="primary-button"></button>
+    <button id="reveal-back" type="button" class="text-button">本文に戻る</button>
   </section>
 
-  <!-- 完了 -->
-  <section id="complete" class="screen" hidden>
-    <h2 class="screen-heading">ひと区切り</h2>
-    <div id="complete-stats" class="complete-stats"></div>
-    <button id="complete-copy" type="button" class="action-button">結果をコピー</button>
-    <p id="copy-status" class="copy-status" role="status"></p>
-    <textarea id="copy-fallback" class="copy-fallback" rows="4" readonly hidden></textarea>
-    <button id="complete-restart" type="button" class="primary-button">もう一度読む</button>
-    <button id="complete-home" type="button" class="text-button">ホームへ</button>
-  </section>
-
-  <!-- メニュー（設定項目を含む） -->
   <div id="sheet-backdrop" hidden>
     <div id="sheet" role="dialog" aria-modal="true" aria-label="メニュー">
       <button type="button" class="sheet-button" id="sheet-home">ホーム</button>
@@ -127,49 +91,14 @@
           <button id="dark-toggle" type="button" role="switch" aria-checked="false" aria-labelledby="dark-label"><span class="knob"></span></button>
         </div>
       </div>
-      <button type="button" class="sheet-button" id="sheet-copy">結果をコピー（送る用）</button>
-      <p id="sheet-copy-status" class="sheet-copy-status" role="status"></p>
-      <textarea id="sheet-copy-fallback" class="sheet-copy-fallback" rows="3" readonly hidden></textarea>
-      <button type="button" class="sheet-button" id="sheet-contact">お問い合わせ・感想を送る</button>
-      <p class="sheet-notice">読書の記録（読み終えたか・秒数・いいね・コメントなど）は匿名で自動的に集めています。</p>
       <button type="button" class="sheet-button" id="sheet-quit">この作品をやめる</button>
-      <button type="button" class="sheet-button" id="sheet-restart">読む順を最初からにする</button>
+      <button type="button" class="sheet-button" id="sheet-copy">結果をコピー（検証用）</button>
+      <p id="copy-status" class="copy-status" role="status"></p>
+      <textarea id="copy-fallback" class="copy-fallback" rows="4" readonly hidden></textarea>
       <button type="button" class="sheet-button sheet-close" id="sheet-close">閉じる</button>
     </div>
   </div>
 
-  <!-- コメント（開示画面で「コメント」を押した人だけ開く） -->
-  <div id="comment-backdrop" hidden>
-    <div id="comment-sheet" role="dialog" aria-modal="true" aria-labelledby="comment-heading">
-      <div class="comment-sheet-head">
-        <h3 id="comment-heading" class="comments-heading">感想</h3>
-        <button id="comment-close" type="button" class="text-button">閉じる</button>
-      </div>
-      <div id="comment-list" class="comment-list"></div>
-      <div class="comment-form">
-        <input id="comment-name" class="comment-name" type="text" maxlength="20" placeholder="表示名" autocomplete="nickname">
-        <textarea id="comment-input" class="comment-input" maxlength="200" rows="2" placeholder="読み終えた感想を書く"></textarea>
-        <button id="comment-post" type="button" class="action-button">投稿する</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- お問い合わせ -->
-  <div id="contact-backdrop" hidden>
-    <div id="contact-sheet" role="dialog" aria-modal="true" aria-labelledby="contact-heading">
-      <div class="contact-head">
-        <h3 id="contact-heading">お問い合わせ・感想</h3>
-        <button id="contact-close" type="button" class="text-button">閉じる</button>
-      </div>
-      <p>不具合、読みにくい所、ほしい機能などを自由にどうぞ。</p>
-      <textarea id="contact-text" rows="5" maxlength="1000" placeholder="内容"></textarea>
-      <input id="contact-reply" type="text" maxlength="100" placeholder="返事がほしい場合の連絡先（任意）" autocomplete="off">
-      <button id="contact-send" type="button" class="action-button">送る</button>
-      <p id="contact-status" role="status"></p>
-    </div>
-  </div>
-
-  <!-- やめる確認 -->
   <div id="quit-backdrop" hidden>
     <div id="quit-dialog" role="dialog" aria-label="作品をやめる">
       <p class="quit-heading">この作品をやめますか？</p>
@@ -179,9 +108,7 @@
     </div>
   </div>
 </div>
-
-<script src="config.js"></script>
-<script src="data_v7.js"></script>
+<script src="data.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

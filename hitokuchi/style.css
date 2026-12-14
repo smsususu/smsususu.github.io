@@ -28,8 +28,6 @@
 
 html, body {
   height: 100%;
-  overflow: hidden;
-  overscroll-behavior: none;
 }
 
 body {
@@ -39,14 +37,10 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* 画面に貼り付けて、見えている範囲ぴったりの高さにする（100vhのずれを避ける） */
 #app {
-  position: fixed;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  right: 0;
+  position: relative;
   max-width: 560px;
+  height: 100dvh;
   margin: 0 auto;
   overflow: hidden;
 }
@@ -109,9 +103,8 @@ body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 48px 28px calc(40px + env(safe-area-inset-bottom));
+  padding: 48px 28px 40px;
   text-align: center;
-  overflow: hidden;
 }
 
 .screen[hidden] {
@@ -166,10 +159,9 @@ body {
 }
 
 .cover-title {
-  font-size: min(40px, 11vw);
+  font-size: 44px;
   font-weight: 600;
-  letter-spacing: 0.12em;
-  white-space: nowrap;
+  letter-spacing: 0.18em;
   margin-bottom: 32px;
 }
 
@@ -211,7 +203,7 @@ body {
 
 .page-text {
   width: 100%;
-  padding-top: calc(var(--app-h, 100vh) * 0.1);
+  padding-top: 10vh;
   font-size: var(--reader-size);
   line-height: 2.1;
   letter-spacing: 0.04em;
@@ -245,89 +237,12 @@ body {
   letter-spacing: 0.15em;
 }
 
-/* 開示画面：左コメント・中央いいね・右次へ */
+/* 開示画面の任意ボタン */
 .reveal-actions {
   display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 28px;
-  margin-top: 32px;
+  gap: 12px;
+  margin-top: 28px;
 }
-
-.round-action {
-  font-family: inherit;
-  width: 76px;
-  padding: 0;
-  border: none;
-  background: none;
-  color: var(--text);
-  cursor: pointer;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-}
-
-.round-icon {
-  width: 52px;
-  height: 52px;
-  border: 1px solid var(--border);
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: var(--bg);
-}
-
-.round-main .round-icon {
-  width: 64px;
-  height: 64px;
-  border-color: var(--text);
-}
-
-.round-icon svg {
-  width: 24px;
-  height: 24px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.round-main .round-icon svg {
-  width: 28px;
-  height: 28px;
-}
-
-.round-action.selected .round-icon {
-  background: var(--text);
-  color: var(--bg);
-  border-color: var(--text);
-}
-
-.round-action.selected .round-icon svg {
-  fill: currentColor;
-}
-
-.round-action:active .round-icon {
-  opacity: 0.7;
-}
-
-.round-label {
-  font-size: 12px;
-  letter-spacing: 0.06em;
-  color: var(--muted);
-  white-space: nowrap;
-}
-
-.reveal-sub {
-  display: flex;
-  align-items: center;
-  margin-top: 16px;
-  color: var(--muted);
-  font-size: 14px;
-}
-
 
 .action-button {
   font-family: inherit;
@@ -376,6 +291,9 @@ body {
   display: none;
 }
 
+#reveal-next {
+  margin-top: 36px;
+}
 
 /* 完了 */
 .complete-stats {
@@ -461,10 +379,9 @@ body {
 
 /* ホームと棚 */
 .home-title {
-  font-size: 30px;
+  font-size: 34px;
   font-weight: 600;
-  letter-spacing: 0.12em;
-  white-space: nowrap;
+  letter-spacing: 0.2em;
   margin-bottom: 44px;
 }
 
@@ -549,35 +466,22 @@ body {
 @media (prefers-reduced-motion: reduce) { #dark-toggle .knob { transition: none; } }
 
 /* コメント欄（開示画面） */
-/* 開示画面は中央寄せ。万一収まらない小さな画面だけ、開示画面の中でスクロールする */
-#reveal { overflow-y: auto; justify-content: flex-start; padding-top: 56px; }
-.reveal-inner { margin: auto 0; width: 100%; display: flex; flex-direction: column; align-items: center; }
-#comment-backdrop { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.4); z-index: 10; display: flex; align-items: flex-end; }
-#comment-backdrop[hidden] { display: none; }
-#comment-sheet { width: 100%; max-height: 85%; background: var(--bg); border-radius: 18px 18px 0 0; padding: 8px 20px calc(16px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; text-align: left; }
-.comment-sheet-head { display: flex; align-items: center; justify-content: space-between; }
-.comments-heading { font-size: 15px; letter-spacing: 0.12em; color: var(--muted); }
-#comment-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
-.comment-form { flex: none; }
+#reveal { overflow-y: auto; justify-content: flex-start; padding-top: 72px; }
+.comments { width: 100%; max-width: 420px; margin: 28px 0 8px; text-align: left; }
+.comments-heading { font-size: 15px; letter-spacing: 0.12em; color: var(--muted); margin-bottom: 12px; }
 .comment-list { display: flex; flex-direction: column; }
 .comment-empty { color: var(--muted); font-size: 14px; padding: 8px 0 16px; }
 .comment-item { padding: 12px 0; border-bottom: 1px solid var(--border); }
 .comment-head { font-size: 13px; color: var(--muted); margin-bottom: 4px; }
 .comment-body { font-size: 15px; line-height: 1.7; white-space: pre-wrap; }
 .comment-delete { border: none; background: none; color: var(--muted); font-size: 12px; padding: 4px 0 0; cursor: pointer; }
-.comment-name, .comment-input { width: 100%; font-family: inherit; font-size: 16px; color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-top: 12px; }
+.comment-name, .comment-input { width: 100%; font-family: inherit; font-size: 15px; color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-top: 12px; }
 .comment-input { resize: vertical; }
-#comment-post { margin-top: 12px; width: 100%; }
+#comment-post { margin-top: 12px; }
 
-.reveal-note,
-.reveal-source {
-  font-size: 13px;
-  line-height: 1.6;
-  color: var(--muted);
-  margin: 4px 0 0;
-}
-
-.reveal-note[hidden],
-.reveal-source[hidden] {
-  display: none;
-}
+/* ランダム無限版の追加 */
+.home-stats { color: var(--muted); font-size: 13px; margin-top: 20px; min-height: 1em; }
+.reveal-footer { color: var(--muted); font-size: 11px; line-height: 1.8; white-space: pre-wrap; margin-top: 4px; }
+.reveal-footer[hidden] { display: none; }
+#sheet .copy-status { text-align: center; margin: 4px 0 8px; }
+#sheet .copy-fallback { max-width: none; }

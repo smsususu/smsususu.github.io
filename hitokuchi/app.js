@@ -19,7 +19,7 @@ const UID_KEY = "atogaki_uid";
 const GROUP_KEY = "atogaki_group";
 const PID_KEY = "atogaki_pid"; // 参加番号（例 A03）。頭の文字で群が決まる
 const LOG_MAX = 500;
-const APP_VERSION = "v8";
+const APP_VERSION = "v9"; // v9：作品を18本足した（中身の動きはv8と同じ）
 const ENDPOINT = String(window.HITOKUCHI_ENDPOINT || "").trim();
 const SEQ_KEY = "atogaki_seq";
 

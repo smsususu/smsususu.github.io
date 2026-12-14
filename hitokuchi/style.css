@@ -240,6 +240,7 @@ body {
 /* 開示画面の任意ボタン */
 .reveal-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 12px;
   margin-top: 28px;
 }
@@ -485,3 +486,20 @@ body {
 .reveal-footer[hidden] { display: none; }
 #sheet .copy-status { text-align: center; margin: 4px 0 8px; }
 #sheet .copy-fallback { max-width: none; }
+
+/* トースト（シェア文コピー等の通知） */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(28px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  max-width: calc(100vw - 48px);
+  padding: 10px 22px;
+  border-radius: 999px;
+  background: var(--text);
+  color: var(--bg);
+  font-size: 14px;
+  letter-spacing: 0.06em;
+  text-align: center;
+  z-index: 50;
+}

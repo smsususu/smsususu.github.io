@@ -24,7 +24,7 @@ const state = {
 const el = {};
 ["progress","menu-button","cover","cover-date","cover-start","home","home-random","home-stats","home-liked","home-saved",
  "library","library-heading","library-list","library-back","reader","reader-head","page-text","page-indicator",
- "reveal","reveal-count","reveal-title","reveal-author","reveal-ai-label","reveal-footer","reveal-like","reveal-save","reveal-next","reveal-back",
+ "reveal","reveal-count","reveal-title","reveal-author","reveal-ai-label","reveal-footer","reveal-like","reveal-save","reveal-share","reveal-next","reveal-back","toast",
  "comment-list","comment-name","comment-input","comment-post","copy-status","copy-fallback",
  "sheet-backdrop","sheet-home","sheet-cover","sheet-quit","sheet-copy","sheet-close",
  "quit-backdrop","quit-reveal","quit-skip","quit-cancel"].forEach((id)=>{el[id]=document.getElementById(id);});
@@ -78,7 +78,7 @@ function getUid(){
 }
 function localDate(ts){const d=new Date(ts);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;}
 function loadLog(){try{return JSON.parse(localStorage.getItem(LOG_KEY)||"[]");}catch(e){return[];}}
-const LOG_SEND_TYPES=new Set(["open","show","finish","drop","like","save","comment"]);
+const LOG_SEND_TYPES=new Set(["open","show","finish","drop","like","save","comment","share"]);
 function logEvent(type,data){
   const event=Object.assign({t:Date.now(),type},data||{});
   try{const ev=loadLog();ev.push(event);localStorage.setItem(LOG_KEY,JSON.stringify(ev.slice(-LOG_MAX)));}catch(e){}
@@ -280,6 +280,30 @@ el["reveal-like"].addEventListener("click",()=>{
 el["reveal-save"].addEventListener("click",()=>{
   const s=ensureShelf(state.currentId);s.saved=!s.saved;
   logEvent(s.saved?"save":"unsave",{work:state.currentId});saveState();showReveal();
+});
+// シェア（開示画面）。「名前で選ばない出会い」を売りにするため、作品名・作者は伏せた文面にする。
+// 代替案: 読んだ作品への言及として作者名だけ入れる（例:「知らないまま読んだら、○○だった。ひとくち文庫」）。
+//         作品名まで明かすと次の読者の出会いを奪うため、入れるなら作者名までが上限。
+const SHARE_URL="https://smsususu.github.io/hitokuchi/";
+const SHARE_TEXT="タイトルも作者も知らないまま読んで、最後に明かされた。ひとくち文庫";
+let toastTimer=0;
+function showToast(message){
+  el.toast.textContent=message;el.toast.hidden=false;
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>{el.toast.hidden=true;},2400);
+}
+async function copyShareText(){
+  try{await navigator.clipboard.writeText(SHARE_TEXT+"\n"+SHARE_URL);showToast("シェア文をコピーしました");}
+  catch(e){showToast("コピーできませんでした");}
+}
+el["reveal-share"].addEventListener("click",async()=>{
+  logEvent("share",{work:state.currentId});
+  if(navigator.share){
+    try{await navigator.share({title:"ひとくち文庫",text:SHARE_TEXT,url:SHARE_URL});return;}
+    catch(e){if(e&&e.name==="AbortError")return;/* 失敗時はフォールバックへ */}
+  }
+  const intent="https://twitter.com/intent/tweet?text="+encodeURIComponent(SHARE_TEXT+"\n"+SHARE_URL);
+  const opened=window.open(intent,"_blank","noopener");
+  if(!opened)copyShareText(); // ポップアップが開けない環境ではコピーに倒す
 });
 el["reveal-back"].addEventListener("click",()=>{renderPage();showScreen("reader");});
 el["reveal-next"].addEventListener("click",goNext);

@@ -7,7 +7,14 @@
 <title>ひとくち文庫</title>
 <meta name="description" content="タイトルも作者も伏せた掌編が、ランダムに。読み終えたときだけ、明かされます。">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#111111">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ひとくち文庫">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta property="og:title" content="ひとくち文庫">
 <meta property="og:description" content="タイトルも作者も伏せた掌編が、ランダムに。読み終えたときだけ、明かされます。">
 <meta property="og:type" content="website">
@@ -61,6 +68,7 @@
     <div class="reveal-actions">
       <button id="reveal-like" type="button" class="action-button" aria-pressed="false">いいね</button>
       <button id="reveal-save" type="button" class="action-button" aria-pressed="false">保存</button>
+      <button id="reveal-share" type="button" class="action-button">シェア</button>
     </div>
     <div class="comments">
       <h3 class="comments-heading">感想</h3>
@@ -108,6 +116,7 @@
     </div>
   </div>
 </div>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 <script src="data.js"></script>
 <script src="app.js"></script>
 </body>

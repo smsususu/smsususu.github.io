@@ -72,10 +72,11 @@
     </div>
     <div class="comments">
       <h3 class="comments-heading">感想</h3>
+      <button id="comment-open" type="button" class="comment-open" aria-haspopup="dialog" aria-controls="comment-sheet">
+        <span id="comment-open-avatar" class="comment-avatar" aria-hidden="true">読</span>
+        <span class="comment-open-placeholder">感想を書く…</span>
+      </button>
       <div id="comment-list" class="comment-list"></div>
-      <input id="comment-name" class="comment-name" type="text" maxlength="20" placeholder="表示名" autocomplete="nickname">
-      <textarea id="comment-input" class="comment-input" maxlength="200" rows="2" placeholder="読み終えた感想を書く"></textarea>
-      <button id="comment-post" type="button" class="action-button">投稿する</button>
     </div>
     <button id="reveal-next" type="button" class="primary-button"></button>
     <button id="reveal-back" type="button" class="text-button">本文に戻る</button>
@@ -104,6 +105,26 @@
       <p id="copy-status" class="copy-status" role="status"></p>
       <textarea id="copy-fallback" class="copy-fallback" rows="4" readonly hidden></textarea>
       <button type="button" class="sheet-button sheet-close" id="sheet-close">閉じる</button>
+    </div>
+  </div>
+
+  <div id="comment-sheet-backdrop" hidden>
+    <div id="comment-sheet" role="dialog" aria-modal="true" aria-labelledby="comment-sheet-title">
+      <div class="comment-sheet-head" id="comment-sheet-head">
+        <span class="comment-sheet-handle" aria-hidden="true"></span>
+        <h3 id="comment-sheet-title" class="comment-sheet-title">感想を書く</h3>
+        <button id="comment-close" type="button" class="comment-sheet-close" aria-label="閉じる">×</button>
+      </div>
+      <div class="comment-sheet-name-row">
+        <span id="comment-sheet-avatar" class="comment-avatar" aria-hidden="true">読</span>
+        <input id="comment-name" class="comment-name" type="text" maxlength="20" placeholder="表示名（任意）" autocomplete="nickname" aria-label="表示名（任意）">
+      </div>
+      <textarea id="comment-input" class="comment-input" maxlength="200" rows="4" placeholder="読み終えた感想を書く" aria-label="感想"></textarea>
+      <div class="comment-sheet-actions">
+        <span id="comment-count" class="comment-count" aria-live="polite">0 / 200</span>
+        <button id="comment-cancel" type="button" class="comment-cancel">キャンセル</button>
+        <button id="comment-post" type="button" class="comment-post" disabled>投稿</button>
+      </div>
     </div>
   </div>
 

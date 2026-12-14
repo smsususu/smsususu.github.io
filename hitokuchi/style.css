@@ -472,13 +472,76 @@ body {
 .comments-heading { font-size: 15px; letter-spacing: 0.12em; color: var(--muted); margin-bottom: 12px; }
 .comment-list { display: flex; flex-direction: column; }
 .comment-empty { color: var(--muted); font-size: 14px; padding: 8px 0 16px; }
-.comment-item { padding: 12px 0; border-bottom: 1px solid var(--border); }
+.comment-item { display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+.comment-main { flex: 1; min-width: 0; }
 .comment-head { font-size: 13px; color: var(--muted); margin-bottom: 4px; }
 .comment-body { font-size: 15px; line-height: 1.7; white-space: pre-wrap; }
 .comment-delete { border: none; background: none; color: var(--muted); font-size: 12px; padding: 4px 0 0; cursor: pointer; }
-.comment-name, .comment-input { width: 100%; font-family: inherit; font-size: 15px; color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-top: 12px; }
-.comment-input { resize: vertical; }
-#comment-post { margin-top: 12px; }
+/* YouTube方式: 開示画面はタップ可能な入力欄風の行だけ。入力はボトムシートで */
+.comment-open {
+  width: 100%; display: flex; align-items: center; gap: 12px;
+  font-family: inherit; text-align: left; cursor: pointer;
+  background: none; border: none; padding: 4px 0 14px; color: var(--muted);
+}
+.comment-avatar {
+  flex: none; width: 36px; height: 36px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--text); color: var(--bg);
+  font-size: 15px; line-height: 1;
+}
+.comment-open-placeholder {
+  flex: 1; font-size: 15px; padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+.comment-open:active .comment-open-placeholder { border-bottom-color: var(--muted); }
+#comment-sheet-backdrop {
+  position: fixed; inset: 0; z-index: 30;
+  background: rgba(0, 0, 0, 0.4);
+  display: flex; align-items: flex-end; justify-content: center;
+}
+#comment-sheet-backdrop[hidden] { display: none; }
+#comment-sheet {
+  width: 100%; max-width: 560px; max-height: 100dvh; overflow-y: auto;
+  background: var(--bg); color: var(--text);
+  border-radius: 18px 18px 0 0;
+  padding: 8px 20px calc(16px + env(safe-area-inset-bottom));
+  animation: comment-sheet-up 0.22s ease-out;
+}
+@keyframes comment-sheet-up { from { transform: translateY(24px); opacity: 0.6; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { #comment-sheet { animation: none; } }
+.comment-sheet-head {
+  position: relative; display: flex; align-items: center; justify-content: center;
+  padding: 14px 0 10px; touch-action: none; cursor: grab;
+}
+.comment-sheet-handle {
+  position: absolute; top: 2px; left: 50%; transform: translateX(-50%);
+  width: 40px; height: 4px; border-radius: 2px; background: var(--border);
+}
+.comment-sheet-title { font-size: 16px; font-weight: 600; letter-spacing: 0.08em; }
+.comment-sheet-close {
+  position: absolute; right: -6px; top: 6px;
+  width: 40px; height: 40px; border: none; background: none;
+  color: var(--muted); font-size: 24px; line-height: 1; cursor: pointer;
+}
+.comment-sheet-name-row { display: flex; align-items: center; gap: 12px; margin-top: 6px; }
+.comment-name, .comment-input {
+  width: 100%; font-family: inherit; font-size: 16px; color: var(--text);
+  background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 12px;
+}
+.comment-name { flex: 1; }
+.comment-input { resize: vertical; margin-top: 12px; line-height: 1.7; }
+.comment-name:focus, .comment-input:focus { outline: none; border-color: var(--muted); }
+.comment-sheet-actions {
+  display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 12px;
+}
+.comment-count { margin-right: auto; color: var(--muted); font-size: 13px; }
+.comment-cancel, .comment-post {
+  font-family: inherit; font-size: 15px; letter-spacing: 0.06em;
+  padding: 10px 24px; border-radius: 999px; cursor: pointer;
+}
+.comment-cancel { border: none; background: none; color: var(--muted); }
+.comment-post { border: 1px solid var(--accent); background: var(--accent); color: var(--on-accent); }
+.comment-post:disabled { opacity: 0.35; cursor: default; }
 
 /* ランダム無限版の追加 */
 .home-stats { color: var(--muted); font-size: 13px; margin-top: 20px; min-height: 1em; }

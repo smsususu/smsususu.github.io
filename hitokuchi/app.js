@@ -23,9 +23,9 @@ const state = {
 };
 const el = {};
 ["progress","menu-button","cover","cover-date","cover-start","home","home-random","home-stats","home-liked","home-saved",
- "library","library-heading","library-list","library-back","reader","reader-head","page-text","page-indicator",
+ "library","library-heading","library-list","library-prev","library-page-info","library-next","library-back","reader","reader-head","page-text","page-indicator",
  "reveal","reveal-count","reveal-title","reveal-author","reveal-ai-label","reveal-footer","reveal-comment","reveal-comment-count","reveal-like","reveal-like-times","reveal-like-count","reveal-save","reveal-save-count","reveal-share","reveal-next","reveal-back","toast",
- "comment-list","comment-sheet-backdrop","comment-sheet","comment-sheet-head","comment-sheet-avatar","comment-name","comment-input","comment-count","comment-cancel","comment-close","comment-post","copy-status","copy-fallback",
+ "comment-list","comment-all","comment-sheet-list","comment-sheet-backdrop","comment-sheet","comment-sheet-head","comment-sheet-avatar","comment-name","comment-input","comment-count","comment-cancel","comment-close","comment-post","copy-status","copy-fallback",
  "sheet-backdrop","sheet-home","sheet-cover","sheet-quit","sheet-copy","sheet-close",
  "quit-backdrop","quit-reveal","quit-skip","quit-cancel"].forEach((id)=>{el[id]=document.getElementById(id);});
 
@@ -224,8 +224,10 @@ function showReveal(){
   el["reveal-title"].textContent=work.title;
   el["reveal-author"].textContent=work.author;
   el["reveal-ai-label"].hidden=!work.ai;
-  el["reveal-footer"].textContent=work.footer||"";
-  el["reveal-footer"].hidden=!work.footer;
+  const footer=(work.footer||"").replace(/\s+/g," ").trim();
+  el["reveal-footer"].textContent=footer;
+  el["reveal-footer"].dataset.full=work.footer||"";
+  el["reveal-footer"].hidden=!footer;
   el["reveal-next"].textContent=state.mode==="reread"?"ホームに戻る":"次の作品へ";
   resetRevealCounts(work.id);
   renderRevealActions();
@@ -305,15 +307,25 @@ function showHome(){
   el["home-stats"].textContent=state.readCount?`これまで ${state.readCount} 本読みました`:"";
   showScreen("home");
 }
+const LIBRARY_PAGE_SIZE=6;
+let libraryKind="liked", libraryPage=0;
 function showLibrary(kind){
+  libraryKind=kind;libraryPage=0;
+  renderLibrary();
+  showScreen("library");
+}
+function renderLibrary(){
+  const kind=libraryKind;
   el["library-heading"].textContent=kind==="liked"?"いいねした話":"保存した話";
   el["library-list"].innerHTML="";
   const items=shelfWorks(kind);
+  const pages=Math.max(1,Math.ceil(items.length/LIBRARY_PAGE_SIZE));
+  libraryPage=Math.min(Math.max(libraryPage,0),pages-1);
   if(!items.length){
     const p=document.createElement("p");p.className="library-empty";p.textContent="まだありません";
     el["library-list"].appendChild(p);
   }
-  for(const work of items){
+  for(const work of items.slice(libraryPage*LIBRARY_PAGE_SIZE,(libraryPage+1)*LIBRARY_PAGE_SIZE)){
     const item=document.createElement("button");item.type="button";item.className="library-item";
     const t=document.createElement("span");t.className="library-item-title";t.textContent=work.title;
     const a=document.createElement("span");a.className="library-item-author";a.textContent=work.author+(work.ai?"　AI":"");
@@ -321,8 +333,12 @@ function showLibrary(kind){
     item.addEventListener("click",()=>startWork(work.id,0,"reread"));
     el["library-list"].appendChild(item);
   }
-  showScreen("library");
+  el["library-page-info"].textContent=items.length?`${libraryPage+1} / ${pages}`:"";
+  el["library-prev"].disabled=libraryPage<=0;
+  el["library-next"].disabled=libraryPage>=pages-1;
 }
+el["library-prev"].addEventListener("click",()=>{libraryPage--;renderLibrary();});
+el["library-next"].addEventListener("click",()=>{libraryPage++;renderLibrary();});
 // ---- イベント ----
 el["cover-start"].addEventListener("click",()=>{markCoverSeen();startRandom();});
 el.reader.addEventListener("click",(e)=>{
@@ -353,10 +369,15 @@ el["reveal-save"].addEventListener("click",()=>{
 const SHARE_URL="https://smsususu.github.io/hitokuchi/";
 const SHARE_TEXT="タイトルも作者も知らないまま読んで、最後に明かされた。ひとくち文庫";
 let toastTimer=0;
-function showToast(message){
+function showToast(message,long){
   el.toast.textContent=message;el.toast.hidden=false;
-  clearTimeout(toastTimer);toastTimer=setTimeout(()=>{el.toast.hidden=true;},2400);
+  el.toast.classList.toggle("toast-long",!!long);
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>{el.toast.hidden=true;},long?6000:2400);
 }
+el["reveal-footer"].addEventListener("click",()=>{
+  const full=el["reveal-footer"].dataset.full;
+  if(full)showToast(full,true);
+});
 async function copyShareText(){
   try{await navigator.clipboard.writeText(SHARE_TEXT+"\n"+SHARE_URL);showToast("シェア文をコピーしました");}
   catch(e){showToast("コピーできませんでした");}
@@ -433,34 +454,52 @@ function saveLocalComment(workId,name,text){
   all[workId].push({name,text,at:Date.now()});
   try{localStorage.setItem("atogaki_comments",JSON.stringify(all));}catch(e){}
 }
+let currentComments={workId:null,list:[],shared:false};
+function buildCommentItem(workId,c,index,shared,compact){
+  const item=document.createElement("div");item.className="comment-item";
+  const avatar=document.createElement("span");avatar.className="comment-avatar";avatar.setAttribute("aria-hidden","true");
+  avatar.textContent=(c.name||"読").trim().charAt(0)||"読";
+  const main=document.createElement("div");main.className="comment-main";
+  const head=document.createElement("p");head.className="comment-head";head.textContent=c.name||"読者";
+  const body=document.createElement("p");body.className="comment-body";body.textContent=c.text||"";
+  main.append(head,body);
+  item.append(avatar,main);
+  if(!shared&&!compact){
+    const del=document.createElement("button");
+    del.type="button";del.className="comment-delete";del.textContent="削除";
+    del.addEventListener("click",()=>{
+      const all=loadComments();all[workId].splice(index,1);
+      try{localStorage.setItem("atogaki_comments",JSON.stringify(all));}catch(e){}
+      renderComments(workId);
+    });
+    main.appendChild(del);
+  }
+  return item;
+}
 function renderCommentList(workId,list,shared){
+  currentComments={workId,list,shared};
   if(state.currentId===workId)el["reveal-comment-count"].textContent=formatCount(list.length);
-  el["comment-list"].innerHTML="";
+  // 開示画面は最新2件のプレビューだけ（1画面に収める）
+  const preview=el["comment-list"];preview.innerHTML="";
   if(!list.length){
     const p=document.createElement("p");p.className="comment-empty";p.textContent="まだ感想はありません。";
-    el["comment-list"].appendChild(p);return;
+    preview.appendChild(p);
+  }else{
+    list.slice(-2).reverse().forEach((c,i)=>{
+      preview.appendChild(buildCommentItem(workId,c,list.length-1-i,shared,true));
+    });
   }
-  list.forEach((c,index)=>{
-    const item=document.createElement("div");item.className="comment-item";
-    const avatar=document.createElement("span");avatar.className="comment-avatar";avatar.setAttribute("aria-hidden","true");
-    avatar.textContent=(c.name||"読").trim().charAt(0)||"読";
-    const main=document.createElement("div");main.className="comment-main";
-    const head=document.createElement("p");head.className="comment-head";head.textContent=c.name||"読者";
-    const body=document.createElement("p");body.className="comment-body";body.textContent=c.text||"";
-    main.append(head,body);
-    item.append(avatar,main);
-    if(!shared){
-      const del=document.createElement("button");
-      del.type="button";del.className="comment-delete";del.textContent="削除";
-      del.addEventListener("click",()=>{
-        const all=loadComments();all[workId].splice(index,1);
-        try{localStorage.setItem("atogaki_comments",JSON.stringify(all));}catch(e){}
-        renderComments(workId);
-      });
-      main.appendChild(del);
-    }
-    el["comment-list"].appendChild(item);
-  });
+  const allBtn=el["comment-all"];
+  allBtn.hidden=list.length<=2;
+  allBtn.textContent=`感想をすべて見る（${list.length}件）`;
+  // シート内は全件（シート内だけスクロール可）
+  const sheetList=el["comment-sheet-list"];sheetList.innerHTML="";
+  if(!list.length){
+    const p=document.createElement("p");p.className="comment-empty";p.textContent="まだ感想はありません。最初の感想を書いてみてください。";
+    sheetList.appendChild(p);
+  }else{
+    list.forEach((c,index)=>sheetList.appendChild(buildCommentItem(workId,c,index,shared,false)));
+  }
 }
 async function renderComments(workId){
   if(COMMENT_ENDPOINT){
@@ -495,7 +534,9 @@ function fitCommentSheet(){
   backdrop.style.height=vv.height+"px";
   backdrop.style.top=vv.offsetTop+"px";
 }
-function openCommentSheet(){
+let commentSheetOpener=null;
+function openCommentSheet(focusInput){
+  commentSheetOpener=document.activeElement;
   if(commentDraftWorkId!==state.currentId){
     el["comment-input"].value="";commentDraftWorkId=state.currentId;
   }
@@ -503,15 +544,18 @@ function openCommentSheet(){
   el["comment-sheet"].style.transform="";
   el["comment-sheet-backdrop"].hidden=false;
   fitCommentSheet();
-  el["comment-input"].focus();
+  const list=el["comment-sheet-list"];
+  list.scrollTop=list.scrollHeight; // 最新の感想が見える位置から
+  if(focusInput!==false)el["comment-input"].focus();
 }
 function closeCommentSheet(){
   el["comment-sheet-backdrop"].hidden=true;
   el["comment-sheet-backdrop"].style.height="";
   el["comment-sheet-backdrop"].style.top="";
-  el["reveal-comment"].focus();
+  (commentSheetOpener||el["reveal-comment"]).focus();
 }
-el["reveal-comment"].addEventListener("click",openCommentSheet);
+el["reveal-comment"].addEventListener("click",()=>openCommentSheet(true));
+el["comment-all"].addEventListener("click",()=>openCommentSheet(false));
 el["comment-close"].addEventListener("click",closeCommentSheet);
 el["comment-cancel"].addEventListener("click",closeCommentSheet);
 el["comment-sheet-backdrop"].addEventListener("click",(e)=>{
@@ -558,14 +602,18 @@ el["comment-post"].addEventListener("click",async()=>{
   }
   logEvent("comment",{work:workId});
   el["comment-input"].value="";commentDraftWorkId=null;
-  commentPosting=false;updateCommentAvatar();
-  closeCommentSheet();
+  commentPosting=false;updateCommentAvatar();updateCommentCount();
+  showToast("投稿しました");
   if(shared){
-    // no-corsでは成否が分からないため、少し待って再取得する
-    setTimeout(()=>renderComments(workId),800);
+    // no-corsでは成否が分からないため、少し待って再取得する（シートは開いたまま一覧を更新）
+    setTimeout(async()=>{
+      await renderComments(workId);
+      const list=el["comment-sheet-list"];list.scrollTop=list.scrollHeight;
+    },800);
   }else{
     saveLocalComment(workId,name,text);
     renderComments(workId);
+    const list=el["comment-sheet-list"];list.scrollTop=list.scrollHeight;
   }
 });
 try{el["comment-name"].value=localStorage.getItem("atogaki_comment_name")||"";}catch(e){}

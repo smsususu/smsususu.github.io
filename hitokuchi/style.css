@@ -688,3 +688,97 @@ body {
   text-align: center;
   z-index: 50;
 }
+
+/* ---- スクロール原則なし（2026-12-14）: 全画面を1画面に収める。スクロールはシート内のみ ---- */
+html, body { overflow: hidden; }
+.screen { overflow: hidden; }
+
+/* 開示画面: 余白と円サイズを画面高さに追従させ、667px高でも収める */
+#reveal {
+  overflow: hidden;
+  justify-content: flex-start;
+  padding: clamp(34px, 5.5dvh, 56px) 24px calc(10px + env(safe-area-inset-bottom));
+  gap: clamp(4px, 1.1dvh, 10px);
+}
+#reveal .screen-label { margin-bottom: 0; font-size: 12px; }
+#reveal .reveal-title {
+  font-size: clamp(21px, 3.6dvh, 30px);
+  line-height: 1.35;
+  margin-bottom: 0;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.reveal-author-row { display: flex; align-items: center; gap: 10px; }
+#reveal .reveal-author { margin-bottom: 0; font-size: 16px; }
+#reveal .ai-label { margin-bottom: 0; }
+#reveal .reveal-footer {
+  font-family: inherit; background: none; border: none; cursor: pointer;
+  max-width: 100%; margin-top: 0; padding: 2px 4px;
+  font-size: 10.5px; line-height: 1.5; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis; text-align: center;
+}
+#reveal .reveal-call { margin-top: clamp(2px, 1dvh, 12px); font-size: 15.5px; line-height: 1.5; }
+#reveal .jump-actions { margin-top: clamp(4px, 1.4dvh, 16px); gap: clamp(14px, 5vw, 24px); }
+#reveal .jump-col { gap: 6px; }
+#reveal .jump-circle-large { width: clamp(96px, 17dvh, 136px); height: clamp(96px, 17dvh, 136px); }
+#reveal .jump-circle-small {
+  width: clamp(68px, 12dvh, 94px); height: clamp(68px, 12dvh, 94px);
+  margin-top: clamp(14px, 2.5dvh, 21px);
+}
+#reveal .jump-icon-thumb { width: clamp(40px, 7dvh, 56px); height: clamp(40px, 7dvh, 56px); }
+#reveal .jump-count { font-size: 15px; min-height: 1.15em; }
+#reveal .jump-count-large { font-size: clamp(20px, 3.4dvh, 26px); }
+#reveal .jump-share { margin-top: clamp(6px, 1.6dvh, 20px); padding: clamp(10px, 1.8dvh, 15px) 24px; }
+#reveal #reveal-next {
+  margin-top: clamp(6px, 1.6dvh, 20px);
+  padding: clamp(11px, 1.9dvh, 14px) 52px;
+  position: static; box-shadow: none;
+}
+#reveal .comments { margin: clamp(4px, 1.2dvh, 14px) 0 0; }
+#reveal .comments-heading { margin-bottom: 4px; font-size: 13.5px; }
+#reveal .comment-item { padding: 5px 0; gap: 9px; align-items: center; }
+#reveal .comment-avatar { width: 28px; height: 28px; font-size: 13px; }
+#reveal .comment-main { display: flex; align-items: baseline; gap: 8px; }
+#reveal .comment-head { flex: none; max-width: 7em; margin-bottom: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#reveal .comment-body {
+  flex: 1; min-width: 0; font-size: 14px; line-height: 1.5; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis;
+}
+#reveal .comment-empty { padding: 4px 0; font-size: 13.5px; }
+.comment-all {
+  font-family: inherit; font-size: 13.5px; color: var(--muted);
+  background: none; border: none; padding: 6px 0 2px; cursor: pointer; letter-spacing: 0.05em;
+}
+.comment-all[hidden] { display: none; }
+#reveal .text-button { padding: 6px 12px; }
+
+/* 感想シート: 一覧だけスクロール可、投稿フォームは下部固定 */
+#comment-sheet {
+  display: flex; flex-direction: column;
+  height: min(92dvh, 100%); max-height: 100dvh; overflow: hidden;
+}
+.comment-sheet-list {
+  flex: 1; min-height: 0; overflow-y: auto;
+  text-align: left; padding: 4px 0 8px;
+  -webkit-overflow-scrolling: touch;
+}
+.comment-sheet-form { flex: none; border-top: 1px solid var(--border); padding-top: 10px; }
+#comment-sheet .comment-input { resize: none; }
+
+/* 棚: スクロールなし・ページ送り */
+#library { padding-top: clamp(44px, 8dvh, 72px); }
+#library .screen-heading { margin-bottom: clamp(14px, 3dvh, 36px); }
+.library-list { overflow: hidden; flex: none; margin-bottom: 6px; }
+.library-item { padding: clamp(10px, 1.8dvh, 16px) 8px; }
+.library-pager { display: flex; align-items: center; gap: 18px; min-height: 40px; }
+.library-page-info { color: var(--muted); font-size: 13px; letter-spacing: 0.1em; min-width: 3.5em; }
+.library-pager .text-button:disabled { opacity: 0.3; cursor: default; }
+
+/* メニューシートだけは小さい画面で溢れた場合にシート内スクロールを許容 */
+#sheet, #quit-dialog { max-height: 92dvh; overflow-y: auto; }
+
+/* 出典全文トースト */
+.toast-long {
+  white-space: pre-wrap; text-align: left; border-radius: 14px;
+  max-height: 45dvh; overflow-y: auto; line-height: 1.7; font-size: 12.5px;
+  width: calc(100vw - 48px); max-width: 480px;
+}

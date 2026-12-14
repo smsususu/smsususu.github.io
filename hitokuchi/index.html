@@ -50,6 +50,11 @@
   <section id="library" class="screen" hidden>
     <h2 id="library-heading" class="screen-heading"></h2>
     <div id="library-list" class="library-list"></div>
+    <div class="library-pager">
+      <button id="library-prev" type="button" class="text-button">前へ</button>
+      <span id="library-page-info" class="library-page-info"></span>
+      <button id="library-next" type="button" class="text-button">次へ</button>
+    </div>
     <button id="library-back" type="button" class="text-button">ホームに戻る</button>
   </section>
 
@@ -62,11 +67,13 @@
   <section id="reveal" class="screen" hidden>
     <p class="screen-label" id="reveal-count"></p>
     <h2 id="reveal-title" class="reveal-title"></h2>
-    <p id="reveal-author" class="reveal-author"></p>
-    <p id="reveal-ai-label" class="ai-label" hidden>AI</p>
-    <p id="reveal-footer" class="reveal-footer"></p>
+    <div class="reveal-author-row">
+      <p id="reveal-author" class="reveal-author"></p>
+      <p id="reveal-ai-label" class="ai-label" hidden>AI</p>
+    </div>
+    <button id="reveal-footer" type="button" class="reveal-footer" aria-label="出典の全文を見る"></button>
     <!-- ジャンプ＋風アクション: 中央に大きな円形いいね（最大10回連打）、左右に小さい円形ボタン -->
-    <p class="reveal-call">面白かったら<br>いいねを押してね！</p>
+    <p class="reveal-call">面白かったら、いいねを押してね！</p>
     <div class="jump-actions">
       <div class="jump-col">
         <button id="reveal-comment" type="button" class="jump-circle jump-circle-small" aria-haspopup="dialog" aria-controls="comment-sheet" aria-label="感想を書く">
@@ -98,6 +105,7 @@
     <div class="comments">
       <h3 class="comments-heading">感想</h3>
       <div id="comment-list" class="comment-list"></div>
+      <button id="comment-all" type="button" class="comment-all" aria-haspopup="dialog" aria-controls="comment-sheet" hidden></button>
     </div>
     <button id="reveal-back" type="button" class="text-button">本文に戻る</button>
   </section>
@@ -132,9 +140,11 @@
     <div id="comment-sheet" role="dialog" aria-modal="true" aria-labelledby="comment-sheet-title">
       <div class="comment-sheet-head" id="comment-sheet-head">
         <span class="comment-sheet-handle" aria-hidden="true"></span>
-        <h3 id="comment-sheet-title" class="comment-sheet-title">感想を書く</h3>
+        <h3 id="comment-sheet-title" class="comment-sheet-title">感想</h3>
         <button id="comment-close" type="button" class="comment-sheet-close" aria-label="閉じる">×</button>
       </div>
+      <div id="comment-sheet-list" class="comment-sheet-list"></div>
+      <div class="comment-sheet-form">
       <div class="comment-sheet-name-row">
         <span id="comment-sheet-avatar" class="comment-avatar" aria-hidden="true">読</span>
         <input id="comment-name" class="comment-name" type="text" maxlength="20" placeholder="表示名（任意）" autocomplete="nickname" aria-label="表示名（任意）">
@@ -144,6 +154,7 @@
         <span id="comment-count" class="comment-count" aria-live="polite">0 / 200</span>
         <button id="comment-cancel" type="button" class="comment-cancel">キャンセル</button>
         <button id="comment-post" type="button" class="comment-post" disabled>投稿</button>
+      </div>
       </div>
     </div>
   </div>

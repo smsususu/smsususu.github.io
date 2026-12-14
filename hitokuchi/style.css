@@ -782,3 +782,8 @@ html, body { overflow: hidden; }
   max-height: 45dvh; overflow-y: auto; line-height: 1.7; font-size: 12.5px;
   width: calc(100vw - 48px); max-width: 480px;
 }
+
+/* 画面固定（2026-12-14）: body自体を固定し、どの画面もスクロールさせない */
+html, body { position: fixed; inset: 0; width: 100%; height: 100%; overscroll-behavior: none; }
+#app { height: 100%; }
+#reveal { overflow: hidden !important; }

@@ -237,30 +237,158 @@ body {
   letter-spacing: 0.15em;
 }
 
-/* 開示画面の任意ボタン */
-.reveal-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 28px;
+/* 開示画面アクション（ジャンプ＋風: 中央に大きな円形いいね、左右に小さい円形ボタン） */
+.reveal-call {
+  font-size: 17px;
+  line-height: 1.7;
+  letter-spacing: 0.06em;
+  margin-top: 30px;
 }
 
-.action-button {
+.jump-actions {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 22px;
+  margin-top: 20px;
+}
+
+.jump-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.jump-circle {
   font-family: inherit;
-  font-size: 15px;
-  letter-spacing: 0.08em;
-  padding: 12px 28px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--bg);
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  cursor: pointer;
   color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--muted);
+  padding: 0;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+}
+
+.jump-circle-small {
+  width: 94px;
+  height: 94px;
+  margin-top: 20px; /* 大円の中心に寄せる */
+}
+
+.jump-circle-label {
+  font-size: 11px;
+  line-height: 1.35;
+  letter-spacing: 0.04em;
+}
+
+.jump-circle-large {
+  width: 136px;
+  height: 136px;
+  border: none;
+  background: #c9c9c9;
+  color: #ffffff;
+}
+
+[data-theme="dark"] .jump-circle-large {
+  background: #555555;
+}
+
+.jump-circle-large.selected {
+  background: var(--text);
+  color: var(--bg);
+}
+
+.jump-circle-large.maxed {
+  cursor: default;
+}
+
+@keyframes jump-pop {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.14); }
+  65% { transform: scale(0.95); }
+  100% { transform: scale(1); }
+}
+
+.jump-circle-large.pop {
+  animation: jump-pop 0.28s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jump-circle-large.pop { animation: none; }
+}
+
+.jump-icon {
+  width: 30px;
+  height: 30px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.jump-icon-thumb {
+  width: 56px;
+  height: 56px;
+  fill: currentColor;
+  stroke: none;
+}
+
+.jump-like-times {
+  font-size: 13px;
+  letter-spacing: 0.06em;
+}
+
+.jump-circle-small.selected .jump-icon-star {
+  fill: currentColor;
+}
+
+.jump-count {
+  font-size: 16px;
+  letter-spacing: 0.04em;
+  min-height: 1.2em;
+}
+
+.jump-count-large {
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.jump-share {
+  font-family: inherit;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: min(330px, 100%);
+  margin-top: 26px;
+  padding: 15px 24px;
+  font-size: 16px;
+  letter-spacing: 0.08em;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--muted);
+  border-radius: 999px;
   cursor: pointer;
 }
 
-.action-button.selected {
-  background: var(--text);
-  color: var(--bg);
-  border-color: var(--text);
+.jump-share:active {
+  opacity: 0.75;
+}
+
+.jump-icon-share {
+  width: 20px;
+  height: 20px;
 }
 
 /* 開示 */
@@ -477,23 +605,13 @@ body {
 .comment-head { font-size: 13px; color: var(--muted); margin-bottom: 4px; }
 .comment-body { font-size: 15px; line-height: 1.7; white-space: pre-wrap; }
 .comment-delete { border: none; background: none; color: var(--muted); font-size: 12px; padding: 4px 0 0; cursor: pointer; }
-/* YouTube方式: 開示画面はタップ可能な入力欄風の行だけ。入力はボトムシートで */
-.comment-open {
-  width: 100%; display: flex; align-items: center; gap: 12px;
-  font-family: inherit; text-align: left; cursor: pointer;
-  background: none; border: none; padding: 4px 0 14px; color: var(--muted);
-}
+/* コメント投稿はボトムシート（開示画面のコメント円ボタンから開く） */
 .comment-avatar {
   flex: none; width: 36px; height: 36px; border-radius: 50%;
   display: grid; place-items: center;
   background: var(--text); color: var(--bg);
   font-size: 15px; line-height: 1;
 }
-.comment-open-placeholder {
-  flex: 1; font-size: 15px; padding-bottom: 8px;
-  border-bottom: 1px solid var(--border);
-}
-.comment-open:active .comment-open-placeholder { border-bottom-color: var(--muted); }
 #comment-sheet-backdrop {
   position: fixed; inset: 0; z-index: 30;
   background: rgba(0, 0, 0, 0.4);

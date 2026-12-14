@@ -24,8 +24,8 @@ const state = {
 const el = {};
 ["progress","menu-button","cover","cover-date","cover-start","home","home-random","home-stats","home-liked","home-saved",
  "library","library-heading","library-list","library-back","reader","reader-head","page-text","page-indicator",
- "reveal","reveal-count","reveal-title","reveal-author","reveal-ai-label","reveal-footer","reveal-like","reveal-save","reveal-share","reveal-next","reveal-back","toast",
- "comment-list","comment-open","comment-open-avatar","comment-sheet-backdrop","comment-sheet","comment-sheet-head","comment-sheet-avatar","comment-name","comment-input","comment-count","comment-cancel","comment-close","comment-post","copy-status","copy-fallback",
+ "reveal","reveal-count","reveal-title","reveal-author","reveal-ai-label","reveal-footer","reveal-comment","reveal-comment-count","reveal-like","reveal-like-times","reveal-like-count","reveal-save","reveal-save-count","reveal-share","reveal-next","reveal-back","toast",
+ "comment-list","comment-sheet-backdrop","comment-sheet","comment-sheet-head","comment-sheet-avatar","comment-name","comment-input","comment-count","comment-cancel","comment-close","comment-post","copy-status","copy-fallback",
  "sheet-backdrop","sheet-home","sheet-cover","sheet-quit","sheet-copy","sheet-close",
  "quit-backdrop","quit-reveal","quit-skip","quit-cancel"].forEach((id)=>{el[id]=document.getElementById(id);});
 
@@ -197,8 +197,12 @@ function nextPage(){
 }
 function prevPage(){if(state.page>0){state.page--;saveState();renderPage();}}
 function ensureShelf(id){
-  if(!state.shelf[id])state.shelf[id]={liked:false,saved:false,finished:false,dropped:false};
-  return state.shelf[id];
+  if(!state.shelf[id])state.shelf[id]={liked:false,likes:0,saved:false,finished:false,dropped:false};
+  const s=state.shelf[id];
+  // 旧トグル方式からの移行: liked済みなら1回分として数える
+  if(typeof s.likes!=="number")s.likes=s.liked?1:0;
+  s.liked=s.likes>0;
+  return s;
 }
 function finishWork(){
   const s=ensureShelf(state.currentId);
@@ -222,16 +226,73 @@ function showReveal(){
   el["reveal-ai-label"].hidden=!work.ai;
   el["reveal-footer"].textContent=work.footer||"";
   el["reveal-footer"].hidden=!work.footer;
-  el["reveal-like"].classList.toggle("selected",s.liked);
-  el["reveal-like"].setAttribute("aria-pressed",String(s.liked));
-  el["reveal-save"].classList.toggle("selected",s.saved);
-  el["reveal-save"].setAttribute("aria-pressed",String(s.saved));
-  el["reveal-save"].textContent=s.saved?"保存済み":"保存";
   el["reveal-next"].textContent=state.mode==="reread"?"ホームに戻る":"次の作品へ";
+  resetRevealCounts(work.id);
+  renderRevealActions();
+  fetchCounts(work.id);
   renderComments(work.id);
   showScreen("reveal");
 }
+// ---- ジャンプ＋風アクション（いいね連打・お気に入り・集計表示） ----
+const LIKE_MAX=10;
+// 集計API（受け取り口v3）から取った総数と、取得時点の自分の分。
+// 表示 = 総数 + （自分の現在の分 - 取得時点の自分の分）で、自分の操作を即時反映し二重計上を避ける。
+let countsBase=null; // {workId, likes, saves, ownLikes, ownSaved}
+function resetRevealCounts(workId){
+  const s=ensureShelf(workId);
+  countsBase={workId,likes:null,saves:null,ownLikes:s.likes,ownSaved:s.saved};
+  el["reveal-comment-count"].textContent="—";
+}
+function formatCount(n){return n===null||n===undefined?"—":n.toLocaleString("ja-JP");}
+function renderRevealActions(){
+  const s=ensureShelf(state.currentId);
+  el["reveal-like-times"].textContent=`${s.likes}/${LIKE_MAX}回`;
+  el["reveal-like"].classList.toggle("selected",s.likes>0);
+  el["reveal-like"].classList.toggle("maxed",s.likes>=LIKE_MAX);
+  el["reveal-like"].setAttribute("aria-disabled",String(s.likes>=LIKE_MAX));
+  el["reveal-save"].classList.toggle("selected",s.saved);
+  el["reveal-save"].setAttribute("aria-pressed",String(s.saved));
+  if(countsBase&&countsBase.workId===state.currentId&&countsBase.likes!==null){
+    el["reveal-like-count"].textContent=formatCount(Math.max(0,countsBase.likes+(s.likes-countsBase.ownLikes)));
+    el["reveal-save-count"].textContent=formatCount(Math.max(0,countsBase.saves+((s.saved?1:0)-(countsBase.ownSaved?1:0))));
+  }else{
+    // 集計が取れるまでは、いいねは自分の分だけ・お気に入りは「—」
+    el["reveal-like-count"].textContent=formatCount(s.likes);
+    el["reveal-save-count"].textContent="—";
+  }
+}
+async function fetchCounts(workId){
+  if(!COMMENT_ENDPOINT)return;
+  try{
+    const res=await fetch(COMMENT_ENDPOINT+"?counts="+encodeURIComponent(workId));
+    if(!res.ok)throw new Error(res.status);
+    const data=await res.json();
+    if(typeof data.likes!=="number"||typeof data.saves!=="number")throw new Error("bad format");
+    if(state.currentId!==workId||!countsBase||countsBase.workId!==workId)return;
+    countsBase.likes=data.likes;countsBase.saves=data.saves;
+    renderRevealActions();
+  }catch(e){/* 失敗時は自分の分だけ表示のまま */}
+}
+// いいね送信は連打のたび送らず、まとめて1回（logEvent like, n=回数）。
+// 最後の押下から3秒・次へ進む・本文に戻る・ページ離脱で flush する。
+let pendingLikes=null; // {workId, n, timer}
+function flushPendingLikes(){
+  if(!pendingLikes)return;
+  clearTimeout(pendingLikes.timer);
+  const {workId,n}=pendingLikes;pendingLikes=null;
+  if(n>0)logEvent("like",{work:workId,n});
+}
+function queueLikeSend(workId){
+  if(pendingLikes&&pendingLikes.workId!==workId)flushPendingLikes();
+  if(!pendingLikes)pendingLikes={workId,n:0,timer:0};
+  pendingLikes.n++;
+  clearTimeout(pendingLikes.timer);
+  pendingLikes.timer=setTimeout(flushPendingLikes,3000);
+}
+window.addEventListener("pagehide",flushPendingLikes);
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")flushPendingLikes();});
 function goNext(){
+  flushPendingLikes();
   if(state.mode==="reread"){showHome();return;}
   state.shownId=null;
   startWork(drawNext(),0);
@@ -274,12 +335,17 @@ document.addEventListener("keydown",(e)=>{
   if(e.key==="ArrowLeft")prevPage();
 });
 el["reveal-like"].addEventListener("click",()=>{
-  const s=ensureShelf(state.currentId);s.liked=!s.liked;
-  logEvent(s.liked?"like":"unlike",{work:state.currentId});saveState();showReveal();
+  const s=ensureShelf(state.currentId);
+  if(s.likes>=LIKE_MAX)return; // 1作品10回で打ち止め
+  s.likes++;s.liked=true;
+  queueLikeSend(state.currentId);
+  saveState();renderRevealActions();
+  const btn=el["reveal-like"];
+  btn.classList.remove("pop");void btn.offsetWidth;btn.classList.add("pop");
 });
 el["reveal-save"].addEventListener("click",()=>{
   const s=ensureShelf(state.currentId);s.saved=!s.saved;
-  logEvent(s.saved?"save":"unsave",{work:state.currentId});saveState();showReveal();
+  logEvent(s.saved?"save":"unsave",{work:state.currentId});saveState();renderRevealActions();
 });
 // シェア（開示画面）。「名前で選ばない出会い」を売りにするため、作品名・作者は伏せた文面にする。
 // 代替案: 読んだ作品への言及として作者名だけ入れる（例:「知らないまま読んだら、○○だった。ひとくち文庫」）。
@@ -305,7 +371,7 @@ el["reveal-share"].addEventListener("click",async()=>{
   const opened=window.open(intent,"_blank","noopener");
   if(!opened)copyShareText(); // ポップアップが開けない環境ではコピーに倒す
 });
-el["reveal-back"].addEventListener("click",()=>{renderPage();showScreen("reader");});
+el["reveal-back"].addEventListener("click",()=>{flushPendingLikes();renderPage();showScreen("reader");});
 el["reveal-next"].addEventListener("click",goNext);
 el["home-random"].addEventListener("click",startRandom);
 el["home-liked"].addEventListener("click",()=>showLibrary("liked"));
@@ -319,8 +385,8 @@ el["menu-button"].addEventListener("click",()=>{el["sheet-backdrop"].hidden?open
 el["sheet-close"].addEventListener("click",closeMenu);
 el["sheet-backdrop"].addEventListener("click",(e)=>{if(e.target===el["sheet-backdrop"])closeMenu();});
 document.addEventListener("keydown",(e)=>{if(e.key==="Escape"&&!el["sheet-backdrop"].hidden)closeMenu();});
-el["sheet-home"].addEventListener("click",()=>{closeMenu();showHome();});
-el["sheet-cover"].addEventListener("click",()=>{closeMenu();showCover();});
+el["sheet-home"].addEventListener("click",()=>{flushPendingLikes();closeMenu();showHome();});
+el["sheet-cover"].addEventListener("click",()=>{flushPendingLikes();closeMenu();showCover();});
 el["sheet-copy"].addEventListener("click",copyResult);
 el["sheet-quit"].addEventListener("click",()=>{closeMenu();if(canQuit())el["quit-backdrop"].hidden=false;});
 el["quit-cancel"].addEventListener("click",()=>{el["quit-backdrop"].hidden=true;});
@@ -368,6 +434,7 @@ function saveLocalComment(workId,name,text){
   try{localStorage.setItem("atogaki_comments",JSON.stringify(all));}catch(e){}
 }
 function renderCommentList(workId,list,shared){
+  if(state.currentId===workId)el["reveal-comment-count"].textContent=formatCount(list.length);
   el["comment-list"].innerHTML="";
   if(!list.length){
     const p=document.createElement("p");p.className="comment-empty";p.textContent="まだ感想はありません。";
@@ -408,13 +475,12 @@ async function renderComments(workId){
   }
   renderCommentList(workId,loadComments()[workId]||[],false);
 }
-// コメント投稿はYouTube方式: 開示画面の「感想を書く…」行をタップすると
+// コメント投稿はYouTube方式: 開示画面のコメント円ボタンをタップすると
 // 下からシートが開き、そこで入力して投稿する。送信仕様は従来どおり。
 let commentDraftWorkId=null; // 下書きがどの作品のものか（作品が変わったら破棄）
 let commentPosting=false;
 function updateCommentAvatar(){
   const initial=el["comment-name"].value.trim().charAt(0)||"読";
-  el["comment-open-avatar"].textContent=initial;
   el["comment-sheet-avatar"].textContent=initial;
 }
 function updateCommentCount(){
@@ -443,9 +509,9 @@ function closeCommentSheet(){
   el["comment-sheet-backdrop"].hidden=true;
   el["comment-sheet-backdrop"].style.height="";
   el["comment-sheet-backdrop"].style.top="";
-  el["comment-open"].focus();
+  el["reveal-comment"].focus();
 }
-el["comment-open"].addEventListener("click",openCommentSheet);
+el["reveal-comment"].addEventListener("click",openCommentSheet);
 el["comment-close"].addEventListener("click",closeCommentSheet);
 el["comment-cancel"].addEventListener("click",closeCommentSheet);
 el["comment-sheet-backdrop"].addEventListener("click",(e)=>{

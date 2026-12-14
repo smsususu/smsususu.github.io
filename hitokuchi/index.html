@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>ひとくち文庫 テスト版</title>
 <meta name="robots" content="noindex">
-<meta name="claude:search" content="掌編読書サービス『ひとくち文庫』のテスト版。タイトルと作者を伏せた短い小説を5本、本文をタップしてページ送りで読み、読み終えるとタイトルと作者が明かされる。白黒の静かな読書画面。">
-<meta name="description" content="タイトルも作者も伏せた掌編を、今日の5本で読む。">
+<meta name="claude:search" content="掌編読書サービス『ひとくち文庫』のテスト版。タイトルと作者を伏せた短い小説を、本数の上限なく続けて、本文をタップしてページ送りで読み、読み終えるとタイトルと作者が明かされる。白黒の静かな読書画面。">
+<meta name="description" content="タイトルも作者も伏せた掌編を、好きなだけ続けて読む。">
 <link rel="stylesheet" href="style.css">
 <style>
 /* v6で足した部品だけ（style.css は変えない） */
@@ -38,7 +38,7 @@
   <section id="cover" class="screen" hidden>
     <p id="cover-date" class="cover-date"></p>
     <h1 class="cover-title">ひとくち文庫</h1>
-    <p class="cover-lead">タイトルも作者も伏せた掌編が、今日の5本。<br>読み終えたときだけ、明かされます。</p>
+    <p class="cover-lead">タイトルも作者も伏せた掌編を、好きなだけ。<br>読み終えたときだけ、明かされます。</p>
     <button id="cover-start" type="button" class="primary-button">読む</button>
     <p class="cover-help">右タップで進む・左端タップで戻る</p>
     <p class="cover-notice">よりよくするため、読書の記録（読み終えたか・秒数・いいね・コメントなど）を匿名で集めています。</p>
@@ -47,7 +47,7 @@
   <!-- ホーム -->
   <section id="home" class="screen" hidden>
     <h2 class="home-title">ひとくち文庫</h2>
-    <button id="home-today" type="button" class="primary-button">今日の5本を読む</button>
+    <button id="home-today" type="button" class="primary-button">読む</button>
     <div class="shelf-buttons">
       <button id="home-liked" type="button" class="shelf-button"></button>
     </div>
@@ -99,7 +99,7 @@
 
   <!-- 完了 -->
   <section id="complete" class="screen" hidden>
-    <h2 class="screen-heading">今日の5本、読み終えました</h2>
+    <h2 class="screen-heading">ひと区切り</h2>
     <div id="complete-stats" class="complete-stats"></div>
     <button id="complete-copy" type="button" class="action-button">結果をコピー</button>
     <p id="copy-status" class="copy-status" role="status"></p>
@@ -133,7 +133,7 @@
       <button type="button" class="sheet-button" id="sheet-contact">お問い合わせ・感想を送る</button>
       <p class="sheet-notice">読書の記録（読み終えたか・秒数・いいね・コメントなど）は匿名で自動的に集めています。</p>
       <button type="button" class="sheet-button" id="sheet-quit">この作品をやめる</button>
-      <button type="button" class="sheet-button" id="sheet-restart">最初からやり直す</button>
+      <button type="button" class="sheet-button" id="sheet-restart">読む順を最初からにする</button>
       <button type="button" class="sheet-button sheet-close" id="sheet-close">閉じる</button>
     </div>
   </div>
@@ -181,7 +181,7 @@
 </div>
 
 <script src="config.js"></script>
-<script src="data_v5.js"></script>
+<script src="data_v6.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

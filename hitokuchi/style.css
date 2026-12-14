@@ -421,7 +421,11 @@ body {
 }
 
 #reveal-next {
-  margin-top: 36px;
+  margin-top: 28px;
+  position: sticky;
+  bottom: 16px;
+  z-index: 5;
+  box-shadow: 0 4px 18px rgba(0,0,0,0.18);
 }
 
 /* 完了 */

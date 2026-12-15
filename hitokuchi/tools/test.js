@@ -196,7 +196,7 @@ check("縦書きの指定", /\.page-text \{[^}]*writing-mode: vertical-rl/.test(
 {
   const v = boot({ hitokuchi_cover_seen: "1" });
   const ws = v.ATOGAKI_WORKS, strip = (t) => t.replace(/｜([^《]*)《[^》]*》/g, "$1");
-  check("読み仮名：286本そろう", ws.length === 286);
+  check("読み仮名：254本そろう", ws.length === 254);
   check("読み仮名：付いている作品がある", ws.filter((x) => /｜[^《]+《[^》]+》/.test(x.body)).length > 100);
   check("読み仮名：外すと記号が残らない", ws.every((x) => !/[｜《》]/.test(strip(x.body))));
   check("読み仮名：字数は読み仮名を除いた数", ws.every((x) => Math.abs(x.chars - strip(x.body).replace(/\s/g, "").length) <= 0), ws.filter((x) => x.chars !== strip(x.body).replace(/\s/g, "").length).map((x) => x.id).slice(0, 3));
@@ -208,6 +208,25 @@ check("縦書きの指定", /\.page-text \{[^}]*writing-mode: vertical-rl/.test(
   const k = boot({ hitokuchi_cover_seen: "1" }), kw = k.ATOGAKI_WORKS.find((x) => /^[^。]*／＼/.test(x.body));
   k.__state.bag = [kw.id]; k.document.querySelector("#home-random").click();
   check("繰り返し記号は縦書き用で出す", $(k, "page-text").textContent.includes("〳〵") && !$(k, "page-text").textContent.includes("／＼"), $(k, "page-text").textContent.slice(0, 40));
+}
+// 13 読み切りだけにした（2026-12-15。続き物・前書き類など32本を外した）
+{
+  const gone = ["aozora-001554", "aozora-048265", "aozora-042357", "aozora-003707"]; // 懐古談09・私の生活・グッド・バイ作者の言葉・純粋な動機なら好い
+  const v = boot({ hitokuchi_cover_seen: "1" });
+  const ids = new Set(v.ATOGAKI_WORKS.map((x) => x.id));
+  check("外した作品はデータにない", gone.every((id) => !ids.has(id)) && ids.size === 254);
+  check("懐古談・作者の言葉が残っていない", !v.ATOGAKI_WORKS.some((x) => /幕末維新懐古談|作者の言葉|作者のことば|訳者のことば|改訳について|自作解説/.test(x.title)));
+  check("迷いの作品は残す（手紙 二）", v.ATOGAKI_WORKS.some((x) => x.title === "手紙　二"));
+  const keepId = v.ATOGAKI_WORKS[0].id, t = Date.now();
+  const old = JSON.stringify({ currentId: gone[0], page: 2, bag: [gone[1], keepId], readCount: 5,
+    history: [{ id: gone[2], t }, { id: keepId, t: t - 1 }],
+    shelf: { [gone[3]]: { liked: true, finished: true }, [keepId]: { liked: true, finished: true } }, reads: [t - 1, t] });
+  const u = boot({ hitokuchi_cover_seen: "1", hitokuchi_state_v2: old });
+  check("外した作品を読みかけでもホームが開く", visible(u).join() === "home" && $(u, "home-random").textContent === "読む", [visible(u), $(u, "home-random").textContent]);
+  check("外した作品は履歴・いいねの一覧に出ない", shelfCount(u, "history") === 1 && shelfCount(u, "liked") === 1);
+  check("読んだ数はそのまま", u.__state.readCount === 5);
+  $(u, "home-random").click();
+  check("外した作品は次に出ない", visible(u).join() === "reader" && ids.has(u.__state.currentId), u.__state.currentId);
 }
 // 10 コメント機能は外した（2026-12-15）
 check("コメントのボタン・一覧・書く画面なし", !$(w, "reveal-comment") && !$(w, "comment-list") && !$(w, "comment-sheet-backdrop") && !w.document.querySelector(".comments"));

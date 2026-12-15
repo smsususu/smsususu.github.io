@@ -192,6 +192,23 @@ check("右タップで本文へ", visible(w).join() === "reader" && $(w, "progre
   check("縦書き：左矢印で次", v.__state.page === 1);
 }
 check("縦書きの指定", /\.page-text \{[^}]*writing-mode: vertical-rl/.test(require("fs").readFileSync(DIR + "/style.css", "utf8")));
+// 12 読み仮名入りのデータ（青空文庫の原文のルビだけ。2026-12-15）
+{
+  const v = boot({ hitokuchi_cover_seen: "1" });
+  const ws = v.ATOGAKI_WORKS, strip = (t) => t.replace(/｜([^《]*)《[^》]*》/g, "$1");
+  check("読み仮名：286本そろう", ws.length === 286);
+  check("読み仮名：付いている作品がある", ws.filter((x) => /｜[^《]+《[^》]+》/.test(x.body)).length > 100);
+  check("読み仮名：外すと記号が残らない", ws.every((x) => !/[｜《》]/.test(strip(x.body))));
+  check("読み仮名：字数は読み仮名を除いた数", ws.every((x) => Math.abs(x.chars - strip(x.body).replace(/\s/g, "").length) <= 0), ws.filter((x) => x.chars !== strip(x.body).replace(/\s/g, "").length).map((x) => x.id).slice(0, 3));
+  const r = ws.find((x) => /｜/.test(x.body));
+  v.__state.bag = [r.id]; v.document.querySelector("#home-random").click();
+  let found = false, g = 0;
+  while (!$(v, "reader").hidden && g++ < 200) { if ($(v, "page-text").querySelector("ruby rt")) { found = true; break; } tap(v); }
+  check("読み仮名：本文に ruby で出る", found && !$(v, "page-text").textContent.includes("《"));
+  const k = boot({ hitokuchi_cover_seen: "1" }), kw = k.ATOGAKI_WORKS.find((x) => /^[^。]*／＼/.test(x.body));
+  k.__state.bag = [kw.id]; k.document.querySelector("#home-random").click();
+  check("繰り返し記号は縦書き用で出す", $(k, "page-text").textContent.includes("〳〵") && !$(k, "page-text").textContent.includes("／＼"), $(k, "page-text").textContent.slice(0, 40));
+}
 // 10 コメント機能は外した（2026-12-15）
 check("コメントのボタン・一覧・書く画面なし", !$(w, "reveal-comment") && !$(w, "comment-list") && !$(w, "comment-sheet-backdrop") && !w.document.querySelector(".comments"));
 check("いいねは残る", !!$(w, "reveal-like") && !!$(w, "reveal-like-count"));

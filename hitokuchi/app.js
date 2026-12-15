@@ -46,7 +46,10 @@ function getProbe(){
 // 読み仮名：本文の「｜親字《よみ》」を <ruby> にして置く（文字はすべて textContent で入れ、HTMLとしては読まない）
 const RUBY_RE=/｜([^《]*)《([^》]*)》/g;
 function plainText(s){return String(s).replace(RUBY_RE,"$1");}
+// 青空文庫の繰り返し記号「／＼」「／″＼」は、縦書き用の「〳〵」「〴〵」で出す（表示だけ。本文のデータは変えない）
+function kunoji(t){return t.replace(/／″＼/g,"〴〵").replace(/／＼/g,"〳〵");}
 function fillText(node,str){
+  str=kunoji(String(str));
   node.textContent="";
   let i=0;
   for(const m of String(str).matchAll(RUBY_RE)){

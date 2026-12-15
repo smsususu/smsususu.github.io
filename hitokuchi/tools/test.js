@@ -196,7 +196,7 @@ check("縦書きの指定", /\.page-text \{[^}]*writing-mode: vertical-rl/.test(
 {
   const v = boot({ hitokuchi_cover_seen: "1" });
   const ws = v.ATOGAKI_WORKS, strip = (t) => t.replace(/｜([^《]*)《[^》]*》/g, "$1");
-  check("読み仮名：254本そろう", ws.length === 254);
+  check("読み仮名：343本そろう", ws.length === 343);
   check("読み仮名：付いている作品がある", ws.filter((x) => /｜[^《]+《[^》]+》/.test(x.body)).length > 100);
   check("読み仮名：外すと記号が残らない", ws.every((x) => !/[｜《》]/.test(strip(x.body))));
   check("読み仮名：字数は読み仮名を除いた数", ws.every((x) => Math.abs(x.chars - strip(x.body).replace(/\s/g, "").length) <= 0), ws.filter((x) => x.chars !== strip(x.body).replace(/\s/g, "").length).map((x) => x.id).slice(0, 3));
@@ -214,7 +214,7 @@ check("縦書きの指定", /\.page-text \{[^}]*writing-mode: vertical-rl/.test(
   const gone = ["aozora-001554", "aozora-048265", "aozora-042357", "aozora-003707"]; // 懐古談09・私の生活・グッド・バイ作者の言葉・純粋な動機なら好い
   const v = boot({ hitokuchi_cover_seen: "1" });
   const ids = new Set(v.ATOGAKI_WORKS.map((x) => x.id));
-  check("外した作品はデータにない", gone.every((id) => !ids.has(id)) && ids.size === 254);
+  check("外した作品はデータにない", gone.every((id) => !ids.has(id)) && ids.size === 343);
   check("懐古談・作者の言葉が残っていない", !v.ATOGAKI_WORKS.some((x) => /幕末維新懐古談|作者の言葉|作者のことば|訳者のことば|改訳について|自作解説/.test(x.title)));
   check("迷いの作品は残す（手紙 二）", v.ATOGAKI_WORKS.some((x) => x.title === "手紙　二"));
   const keepId = v.ATOGAKI_WORKS[0].id, t = Date.now();
@@ -227,6 +227,20 @@ check("縦書きの指定", /\.page-text \{[^}]*writing-mode: vertical-rl/.test(
   check("読んだ数はそのまま", u.__state.readCount === 5);
   $(u, "home-random").click();
   check("外した作品は次に出ない", visible(u).join() === "reader" && ids.has(u.__state.currentId), u.__state.currentId);
+}
+// 14 追加作品を取り込んだ（2026-12-16。Museの追加272本から89本、1作者20本まで・1200字まで）
+{
+  const v = boot({ hitokuchi_cover_seen: "1" }), ws = v.ATOGAKI_WORKS;
+  const cnt = {}; ws.forEach((x) => { cnt[x.author] = (cnt[x.author] || 0) + 1; });
+  check("追加：343本・idの重複なし", ws.length === 343 && new Set(ws.map((x) => x.id)).size === 343);
+  check("追加：1作者20本まで", Object.values(cnt).every((n) => n <= 20), Object.entries(cnt).filter(([, n]) => n > 20));
+  check("追加：字数は150〜1200字", ws.every((x) => x.chars >= 150 && x.chars <= 1200));
+  check("追加：日記の断片（無題）・問いの見えない答えは入れない", !ws.some((x) => /^無題（[三四五十一]+）$/.test(x.title) || x.title === "心ひとつ"));
+  check("追加：形がそろう", ws.every((x) => ["id","title","author","ai","chars","ndc","card","footer","body"].every((k) => k in x) && /底本/.test(x.footer)));
+  const longest = ws.reduce((a, b) => (b.chars > a.chars ? b : a));
+  v.__state.bag = [longest.id]; v.document.querySelector("#home-random").click();
+  let g = 0; while (!$(v, "reader").hidden && g++ < 300) tap(v);
+  check("追加：いちばん長い作品も最後まで読めて題名が出る", $(v, "reader").hidden && $(v, "reveal-title").textContent === longest.title, [longest.title, longest.chars, g]);
 }
 // 10 コメント機能は外した（2026-12-15）
 check("コメントのボタン・一覧・書く画面なし", !$(w, "reveal-comment") && !$(w, "comment-list") && !$(w, "comment-sheet-backdrop") && !w.document.querySelector(".comments"));

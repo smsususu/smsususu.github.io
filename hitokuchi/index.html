@@ -20,7 +20,7 @@
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://smsususu.github.io/hitokuchi/ogp.png">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="style.css?v=20261215-2310">
+<link rel="stylesheet" href="style.css?v=20261215-2320">
 </head>
 <body>
 <div id="app">
@@ -29,18 +29,14 @@
     <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
   </button>
 
-  <section id="cover" class="screen" hidden>
-    <p id="cover-date" class="cover-date"></p>
-    <h1 class="cover-title">ひとくち文庫</h1>
-    <p class="cover-lead">タイトルも作者も伏せた掌編が、ランダムに。<br>読み終えたときだけ、明かされます。</p>
-    <button id="cover-start" type="button" class="primary-button">読む</button>
-    <p class="cover-help">右タップで進む・左端タップで戻る</p>
-  </section>
-
+  <!-- ホーム（表紙と一つにした。初めての人も2回目以降もここから。2026-12-15） -->
   <section id="home" class="screen" hidden>
-    <h2 class="home-title">ひとくち文庫</h2>
-    <button id="home-random" type="button" class="primary-button">ランダムに読む</button>
+    <p id="home-date" class="cover-date"></p>
+    <h1 class="home-title">ひとくち文庫</h1>
+    <p class="home-lead">タイトルも作者も伏せた掌編が、ランダムに。<br>読み終えたときだけ、明かされます。</p>
+    <button id="home-random" type="button" class="primary-button">読む</button>
     <p id="home-stats" class="home-stats"></p>
+    <p id="home-help" class="home-help" hidden>右タップで進む・左端タップで戻る</p>
     <div class="shelf-buttons">
       <button id="home-liked" type="button" class="shelf-button"></button>
       <button id="home-history" type="button" class="shelf-button"></button>
@@ -105,7 +101,6 @@
   <div id="sheet-backdrop" hidden>
     <div id="sheet" role="dialog" aria-modal="true" aria-label="メニュー">
       <button type="button" class="sheet-button" id="sheet-home">ホーム</button>
-      <button type="button" class="sheet-button" id="sheet-cover">表紙を見る</button>
       <div class="menu-settings">
         <fieldset class="setting">
           <legend>文字サイズ</legend>
@@ -168,7 +163,7 @@
   </div>
 </div>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
-<script src="data.js?v=20261215-2310"></script>
-<script src="app.js?v=20261215-2310"></script>
+<script src="data.js?v=20261215-2320"></script>
+<script src="app.js?v=20261215-2320"></script>
 </body>
 </html>

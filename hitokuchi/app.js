@@ -3,7 +3,6 @@
 // 表紙（初回のみ）→ ランダムな掌編（タップ送り）→ 開示 → 次のランダム作品（上限なし）
 const WORKS = window.ATOGAKI_WORKS || [];
 const BY_ID = new Map(WORKS.map((w) => [w.id, w]));
-const COVER_SEEN_KEY = "hitokuchi_cover_seen";
 const STATE_KEY = "hitokuchi_state_v2";
 const LOG_KEY = "atogaki_log";
 const UID_KEY = "atogaki_uid";
@@ -23,11 +22,11 @@ const state = {
   shownAt: 0,
 };
 const el = {};
-["progress","menu-button","cover","cover-date","cover-start","home","home-random","home-stats","home-liked","home-history",
+["progress","menu-button","home","home-date","home-help","home-random","home-stats","home-liked","home-history",
  "library","library-heading","library-list","library-prev","library-page-info","library-next","library-back","reader","reader-head","page-text","page-indicator",
  "reveal","reveal-count","reveal-title","reveal-author","reveal-ai-label","reveal-footer","reveal-comment","reveal-comment-count","reveal-like","reveal-like-count","reveal-share","reveal-next","toast",
  "comment-list","comment-all","comment-sheet-list","comment-sheet-backdrop","comment-sheet","comment-sheet-head","comment-view-list","comment-compose","comment-write","comment-sheet-avatar","comment-name","comment-input","comment-count","comment-cancel","comment-close","comment-post",
- "sheet-backdrop","sheet-home","sheet-cover","sheet-quit","sheet-close",
+ "sheet-backdrop","sheet-home","sheet-quit","sheet-close",
  "quit-backdrop","quit-reveal","quit-skip","quit-cancel"].forEach((id)=>{el[id]=document.getElementById(id);});
 
 // ---- ページ分割（既存ロジック再利用） ----
@@ -113,8 +112,6 @@ function loadState(){
     }
   }catch(e){}
 }
-function coverSeen(){try{return localStorage.getItem(COVER_SEEN_KEY)==="1";}catch(e){return false;}}
-function markCoverSeen(){try{localStorage.setItem(COVER_SEEN_KEY,"1");}catch(e){}}
 
 // ---- ランダム抽選（シャッフル袋） ----
 function refillBag(excludeId){
@@ -128,7 +125,7 @@ function drawNext(){
 }
 
 // ---- 画面 ----
-const SCREENS=["cover","home","library","reader","reveal"];
+const SCREENS=["home","library","reader","reveal"];
 function showScreen(name){
   for(const s of SCREENS)el[s].hidden=s!==name;
   renderProgress(name);
@@ -143,11 +140,6 @@ function renderProgress(screenName){
     else if(i===state.page)seg.classList.add("current");
     el.progress.appendChild(seg);
   }
-}
-function showCover(){
-  const now=new Date(),wd=["日","月","火","水","木","金","土"];
-  el["cover-date"].textContent=`${now.getFullYear()}年${now.getMonth()+1}月${now.getDate()}日（${wd[now.getDay()]}）`;
-  showScreen("cover");
 }
 function currentWork(){return BY_ID.get(state.currentId);}
 function startWork(id,page,mode){
@@ -288,14 +280,20 @@ function makeWorkItem(work){
 }
 // ホームはボタンだけ（本数のみ）。押すと一覧が開く（2026-12-15）
 function renderHomeShelf(kind,btn){
-  btn.textContent=`${kind==="history"?"読書履歴":"いいねした話"}　${listWorks(kind).length}本`;
+  const n=listWorks(kind).length;
+  btn.textContent=`${kind==="history"?"読書履歴":"いいねした話"}　${n}本`;
+  btn.hidden=!n; // まだ無いものは出さない（初めての人には棚が出ない）
 }
 function showHome(){
   renderHomeShelf("liked",el["home-liked"]);
   renderHomeShelf("history",el["home-history"]);
   el["home-stats"].textContent=state.readCount?`これまで ${state.readCount} 本読みました`:"";
+  const now=new Date(),wd=["日","月","火","水","木","金","土"];
+  el["home-date"].textContent=`${now.getFullYear()}年${now.getMonth()+1}月${now.getDate()}日（${wd[now.getDay()]}）`;
+  // 読み方の案内は、まだ1本も読み始めていない人にだけ出す
+  el["home-help"].hidden=!!(state.readCount||hasInProgress()||state.history.length);
   // 読みかけがあれば、その続きから開くことをボタンで示す
-  el["home-random"].textContent=hasInProgress()?"続きを読む":"ランダムに読む";
+  el["home-random"].textContent=hasInProgress()?"続きを読む":"読む";
   showScreen("home");
 }
 const LIBRARY_PAGE_SIZE=6;
@@ -326,7 +324,6 @@ function renderLibrary(){
 el["library-prev"].addEventListener("click",()=>{libraryPage--;renderLibrary();});
 el["library-next"].addEventListener("click",()=>{libraryPage++;renderLibrary();});
 // ---- イベント ----
-el["cover-start"].addEventListener("click",()=>{markCoverSeen();startRandom();});
 el.reader.addEventListener("click",(e)=>{
   const rect=el.reader.getBoundingClientRect();
   if(e.clientX-rect.left<rect.width*0.18)prevPage();else nextPage();
@@ -396,7 +393,6 @@ el["sheet-close"].addEventListener("click",closeMenu);
 el["sheet-backdrop"].addEventListener("click",(e)=>{if(e.target===el["sheet-backdrop"])closeMenu();});
 document.addEventListener("keydown",(e)=>{if(e.key==="Escape"&&!el["sheet-backdrop"].hidden)closeMenu();});
 el["sheet-home"].addEventListener("click",()=>{closeMenu();showHome();});
-el["sheet-cover"].addEventListener("click",()=>{closeMenu();showCover();});
 el["sheet-quit"].addEventListener("click",()=>{closeMenu();if(canQuit())el["quit-backdrop"].hidden=false;});
 el["quit-cancel"].addEventListener("click",()=>{el["quit-backdrop"].hidden=true;});
 el["quit-backdrop"].addEventListener("click",(e)=>{if(e.target===el["quit-backdrop"])el["quit-backdrop"].hidden=true;});
@@ -607,4 +603,4 @@ updateCommentAvatar();updateCommentCount();
 loadState();
 logEvent("open",{date:localDate(Date.now()),group:GROUP});
 // 2回目以降はホーム画面から（開いた瞬間に読み始めない。2026-12-15）
-if(!coverSeen())showCover();else showHome();
+showHome();

@@ -16,16 +16,20 @@ function boot(store) {
 }
 const dump = (w) => { const o = {}; for (let i = 0; i < w.localStorage.length; i++) { const k = w.localStorage.key(i); o[k] = w.localStorage.getItem(k); } return o; };
 const $ = (w, id) => w.document.getElementById(id);
-const visible = (w) => ["cover","home","library","reader","reveal"].filter((s) => !$(w, s).hidden);
+const visible = (w) => ["home","library","reader","reveal"].filter((s) => !$(w, s).hidden);
 let ok = 0, fail = 0;
 const check = (n, c, i) => { if (c) ok++; else { fail++; console.log("FAIL", n, i === undefined ? "" : JSON.stringify(i)); } };
 const tap = (w) => $(w, "reader").dispatchEvent(new w.MouseEvent("click", { clientX: 300, bubbles: true }));
 
 // 1 初めての端末：表紙
 let w = boot();
-check("初回は表紙", visible(w).join() === "cover", visible(w));
-$(w, "cover-start").click();
-check("表紙の読む→本文", visible(w).join() === "reader", visible(w));
+check("初回もホーム", visible(w).join() === "home" && !$(w, "cover"), visible(w));
+check("初回：ボタンは「読む」", $(w, "home-random").textContent === "読む", $(w, "home-random").textContent);
+check("初回：説明と日付と案内", $(w, "home").textContent.includes("読み終えたときだけ") && $(w, "home-date").textContent.includes("年") && !$(w, "home-help").hidden);
+check("初回：棚と本数は出ない", $(w, "home-liked").hidden && $(w, "home-history").hidden && $(w, "home-stats").textContent === "");
+check("メニューに表紙なし", !$(w, "sheet-cover"));
+$(w, "home-random").click();
+check("読む→本文", visible(w).join() === "reader", visible(w));
 const first = w.__state.currentId;
 if (w.__state.pages.length > 1) tap(w);
 const pageMid = w.__state.page;
@@ -48,7 +52,7 @@ $(w, "reveal-like").click();
 store = dump(w);
 w = boot(store);
 check("読了後もホーム", visible(w).join() === "home");
-check("読了後→ランダムに読む", $(w, "home-random").textContent === "ランダムに読む", $(w, "home-random").textContent);
+check("読了後→読む", $(w, "home-random").textContent === "読む" && $(w, "home-help").hidden, $(w, "home-random").textContent);
 check("これまでの本数", $(w, "home-stats").textContent.includes("1"), $(w, "home-stats").textContent);
 check("いいね棚1本", $(w, "home-liked").textContent.includes("1本"), $(w, "home-liked").textContent);
 $(w, "home-random").click();
@@ -65,7 +69,7 @@ w.document.querySelector(".library-item").click();
 check("読み返し", visible(w).join() === "reader" && w.__state.mode === "reread");
 // 6 表紙を一度見た古い端末（読みかけなし）
 w = boot({ hitokuchi_cover_seen: "1" });
-check("古い端末・状態なし→ホーム", visible(w).join() === "home" && $(w, "home-random").textContent === "ランダムに読む");
+check("古い端末・状態なし→ホーム", visible(w).join() === "home" && $(w, "home-random").textContent === "読む");
 $(w, "home-random").click();
 check("→本文", visible(w).join() === "reader");
 // 7 読書履歴・いいねだけ・結果コピーなし（2026-12-15）
@@ -84,7 +88,7 @@ w.document.querySelector(".library-item").click();
 check("履歴から読み返し", visible(w).join() === "reader" && w.__state.mode === "reread" && w.__state.currentId === first);
 // やめた作品：作者を見て次へは履歴に入り、見ずに次へは入らない
 w = boot();
-$(w, "cover-start").click();
+$(w, "home-random").click();
 const a1 = w.__state.currentId;
 $(w, "menu-button").click(); $(w, "sheet-quit").click(); $(w, "quit-skip").click();
 const a2 = w.__state.currentId;

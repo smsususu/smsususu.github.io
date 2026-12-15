@@ -175,8 +175,11 @@ function startWork(id,page,mode){
   }
   saveState();renderPage();showScreen("reader");
 }
+function hasInProgress(){
+  return !!(state.currentId&&BY_ID.has(state.currentId)&&!ensureShelf(state.currentId).finished&&!ensureShelf(state.currentId).dropped);
+}
 function startRandom(){
-  if(state.currentId&&!ensureShelf(state.currentId).finished&&!ensureShelf(state.currentId).dropped){
+  if(hasInProgress()){
     startWork(state.currentId,state.page);return; // 読みかけ再開
   }
   startWork(drawNext(),0);
@@ -305,6 +308,8 @@ function showHome(){
   el["home-liked"].textContent=`いいねした話　${shelfWorks("liked").length}本`;
   el["home-saved"].textContent=`保存した話　${shelfWorks("saved").length}本`;
   el["home-stats"].textContent=state.readCount?`これまで ${state.readCount} 本読みました`:"";
+  // 読みかけがあれば、その続きから開くことをボタンで示す
+  el["home-random"].textContent=hasInProgress()?"続きを読む":"ランダムに読む";
   showScreen("home");
 }
 const LIBRARY_PAGE_SIZE=6;
@@ -621,4 +626,5 @@ updateCommentAvatar();updateCommentCount();
 // 初期表示
 loadState();
 logEvent("open",{date:localDate(Date.now()),group:GROUP});
-if(!coverSeen())showCover();else startRandom();
+// 2回目以降はホーム画面から（開いた瞬間に読み始めない。2026-12-15）
+if(!coverSeen())showCover();else showHome();

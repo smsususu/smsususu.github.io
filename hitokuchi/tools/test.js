@@ -104,6 +104,9 @@ $(w, "home-random").click();
 guard = 0; while (!$(w, "reader").hidden && guard++ < 500) tap(w);
 check("開示へ", visible(w).join() === "reveal");
 check("回数表示なし", !$(w, "reveal").textContent.includes("/10") && !$(w, "reveal-back"));
+check("感想画面に進み具合の線なし", $(w, "progress").children.length === 0);
+check("底本は畳んだリンク", !$(w, "reveal-footer").hidden ? $(w, "reveal-footer").textContent === "底本・出典" : true, $(w, "reveal-footer").textContent);
+const wReveal = w;
 const sent = [];
 w.fetch = (u, o) => { if (o && o.body) sent.push(JSON.parse(o.body)); return Promise.resolve({ ok: false }); };
 const like = $(w, "reveal-like"), cid = w.__state.currentId;
@@ -119,5 +122,10 @@ w.HTMLElement.prototype.getBoundingClientRect = () => ({ left: 0, top: 0, width:
 clickAt(300);
 check("右タップでは戻らない", visible(w).join() === "reveal");
 clickAt(30);
-check("左タップで本文へ", visible(w).join() === "reader");
-console.log(`ok ${ok} / fail ${fail}`);
+check("左タップで本文へ", visible(w).join() === "reader" && $(w, "progress").children.length > 0);
+// コメント一覧は非同期で描くので少し待ってから確かめる
+setTimeout(() => {
+  check("感想0件の文言", $(wReveal, "comment-list").textContent.includes("最初の感想を書いてみませんか"), $(wReveal, "comment-list").textContent);
+  console.log(`ok ${ok} / fail ${fail}`);
+  if (fail) process.exitCode = 1;
+}, 100);

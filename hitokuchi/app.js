@@ -135,7 +135,7 @@ function showScreen(name){
 }
 function renderProgress(screenName){
   el.progress.innerHTML="";
-  if(screenName!=="reader"&&screenName!=="reveal")return;
+  if(screenName!=="reader")return; // 感想画面では進み具合の線を出さない（2026-12-15）
   const total=Math.max(state.pages.length,1);
   for(let i=0;i<total;i++){
     const seg=document.createElement("div");seg.className="segment";
@@ -221,8 +221,9 @@ function showReveal(){
   el["reveal-title"].textContent=work.title;
   el["reveal-author"].textContent=work.author;
   el["reveal-ai-label"].hidden=!work.ai;
+  // 底本の行は途中で切れて読めないので、小さなリンクに畳む。押すと全文を出す（2026-12-15）
   const footer=(work.footer||"").replace(/\s+/g," ").trim();
-  el["reveal-footer"].textContent=footer;
+  el["reveal-footer"].textContent="底本・出典";
   el["reveal-footer"].dataset.full=work.footer||"";
   el["reveal-footer"].hidden=!footer;
   el["reveal-next"].textContent=state.mode==="reread"?"ホームに戻る":"次の作品へ";
@@ -469,7 +470,7 @@ function renderCommentList(workId,list,shared){
   // 開示画面は最新2件のプレビューだけ（1画面に収める）
   const preview=el["comment-list"];preview.innerHTML="";
   if(!list.length){
-    const p=document.createElement("p");p.className="comment-empty";p.textContent="まだ感想はありません。";
+    const p=document.createElement("p");p.className="comment-empty";p.textContent="最初の感想を書いてみませんか";
     preview.appendChild(p);
   }else{
     list.slice(-2).reverse().forEach((c,i)=>{
@@ -482,7 +483,7 @@ function renderCommentList(workId,list,shared){
   // シート内は全件（シート内だけスクロール可）
   const sheetList=el["comment-sheet-list"];sheetList.innerHTML="";
   if(!list.length){
-    const p=document.createElement("p");p.className="comment-empty";p.textContent="まだ感想はありません。最初の感想を書いてみてください。";
+    const p=document.createElement("p");p.className="comment-empty";p.textContent="最初の感想を書いてみませんか";
     sheetList.appendChild(p);
   }else{
     list.forEach((c,index)=>sheetList.appendChild(buildCommentItem(workId,c,index,shared,false)));

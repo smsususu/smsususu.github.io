@@ -17,16 +17,17 @@ const state = {
   bag: [],        // まだ出していない作品id（シャッフル袋）
   shelf: {},      // id -> {liked, saved, finished, dropped}
   readCount: 0,   // 読了＋離脱の累計
+  reads: [],      // 読んだ（読了・やめた）時刻の記録。読書の足あと用
   history: [],    // 読書履歴 [{id,t}]（新しい順）。読み終えた作品と「作者を見て次へ」でやめた作品
   shownId: null,
   shownAt: 0,
 };
 const el = {};
-["progress","menu-button","home","home-date","home-help","home-random","home-stats","home-liked","home-history",
+["progress","menu-button","home","home-date","home-lead","home-help","home-random","home-quote","home-quote-text","stats","stats-total","stats-week","stats-streak","stats-back",
  "library","library-heading","library-list","library-prev","library-page-info","library-next","library-back","reader","reader-head","page-text","page-indicator",
  "reveal","reveal-count","reveal-title","reveal-author","reveal-ai-label","reveal-footer","reveal-comment","reveal-comment-count","reveal-like","reveal-like-count","reveal-share","reveal-next","toast",
  "comment-list","comment-all","comment-sheet-list","comment-sheet-backdrop","comment-sheet","comment-sheet-head","comment-view-list","comment-compose","comment-write","comment-sheet-avatar","comment-name","comment-input","comment-count","comment-cancel","comment-close","comment-post",
- "sheet-backdrop","sheet-home","sheet-quit","sheet-close",
+ "sheet-backdrop","sheet-home","sheet-liked","sheet-history","sheet-stats","sheet-quit","sheet-close",
  "quit-backdrop","quit-reveal","quit-skip","quit-cancel"].forEach((id)=>{el[id]=document.getElementById(id);});
 
 // ---- ページ分割（既存ロジック再利用） ----
@@ -94,7 +95,7 @@ function logEvent(type,data){
 function secsSinceShown(){return state.shownAt?Math.round((Date.now()-state.shownAt)/1000):null;}
 // ---- 状態保存 ----
 function saveState(){
-  try{localStorage.setItem(STATE_KEY,JSON.stringify({currentId:state.currentId,page:state.page,bag:state.bag,shelf:state.shelf,readCount:state.readCount,history:state.history}));}catch(e){}
+  try{localStorage.setItem(STATE_KEY,JSON.stringify({currentId:state.currentId,page:state.page,bag:state.bag,shelf:state.shelf,readCount:state.readCount,history:state.history,reads:state.reads}));}catch(e){}
 }
 function loadState(){
   try{
@@ -105,11 +106,14 @@ function loadState(){
     if(saved.shelf&&typeof saved.shelf==="object")state.shelf=saved.shelf;
     for(const id of Object.keys(state.shelf))ensureShelf(id); // 前の版の形を今の形にそろえる
     if(typeof saved.readCount==="number")state.readCount=saved.readCount;
+    if(Array.isArray(saved.reads))state.reads=saved.reads.filter((t)=>typeof t==="number"&&t>0);
     if(Array.isArray(saved.history))state.history=saved.history.filter((h)=>h&&BY_ID.has(h.id));
     else{
       // 読書履歴を持っていない前の版から：読み終えた作品を履歴に入れる（読んだ順は分からないので作品順）
       state.history=Object.keys(state.shelf).filter((id)=>BY_ID.has(id)&&state.shelf[id].finished).map((id)=>({id,t:0}));
     }
+    // 足あとの記録を持っていない前の版から：履歴の時刻を使う
+    if(!Array.isArray(saved.reads))state.reads=state.history.map((h)=>h.t).filter((t)=>t>0).sort((a,b)=>a-b);
   }catch(e){}
 }
 
@@ -125,7 +129,7 @@ function drawNext(){
 }
 
 // ---- 画面 ----
-const SCREENS=["home","library","reader","reveal"];
+const SCREENS=["home","stats","library","reader","reveal"];
 function showScreen(name){
   for(const s of SCREENS)el[s].hidden=s!==name;
   renderProgress(name);
@@ -188,6 +192,27 @@ function ensureShelf(id){
   return s;
 }
 // 読書履歴に入れる（同じ作品はいちばん上に移す）
+function addRead(){state.reads.push(Date.now());if(state.reads.length>2000)state.reads=state.reads.slice(-2000);}
+// 読書の足あと：これまで・今週（月曜から）・続けて読んだ日（今日か昨日まで続いていれば数える）
+function readingStats(now){
+  now=now||Date.now();
+  const d=new Date(now);d.setHours(0,0,0,0);
+  const monday=new Date(d);monday.setDate(d.getDate()-((d.getDay()+6)%7));
+  const week=state.reads.filter((t)=>t>=monday.getTime()).length;
+  const days=new Set(state.reads.map(localDate));
+  const day=new Date(d);
+  if(!days.has(localDate(day.getTime())))day.setDate(day.getDate()-1);
+  let streak=0;
+  while(days.has(localDate(day.getTime()))){streak++;day.setDate(day.getDate()-1);}
+  return {total:state.readCount,week,streak};
+}
+function showStats(){
+  const st=readingStats();
+  el["stats-total"].textContent=st.total.toLocaleString("ja-JP");
+  el["stats-week"].textContent=String(st.week);
+  el["stats-streak"].textContent=String(st.streak);
+  showScreen("stats");
+}
 function addHistory(id){
   state.history=state.history.filter((h)=>h.id!==id);
   state.history.unshift({id,t:Date.now()});
@@ -195,14 +220,14 @@ function addHistory(id){
 function finishWork(){
   const s=ensureShelf(state.currentId);
   addHistory(state.currentId);
-  if(!s.finished&&!s.dropped)state.readCount++;
+  if(!s.finished&&!s.dropped){state.readCount++;addRead();}
   s.finished=true;s.dropped=false;
   logEvent("finish",{work:state.currentId,secs:secsSinceShown()});
   saveState();showReveal();
 }
 function dropWork(kind){
   const s=ensureShelf(state.currentId);
-  if(!s.finished&&!s.dropped)state.readCount++;
+  if(!s.finished&&!s.dropped){state.readCount++;addRead();}
   s.dropped=true;
   logEvent("drop",{work:state.currentId,kind,secs:secsSinceShown(),page:state.page+1,pages:state.pages.length});
   saveState();
@@ -278,20 +303,39 @@ function makeWorkItem(work){
   item.addEventListener("click",()=>startWork(work.id,0,"reread"));
   return item;
 }
-// ホームはボタンだけ（本数のみ）。押すと一覧が開く（2026-12-15）
-function renderHomeShelf(kind,btn){
-  const n=listWorks(kind).length;
-  btn.textContent=`${kind==="history"?"読書履歴":"いいねした話"}　${n}本`;
-  btn.hidden=!n; // まだ無いものは出さない（初めての人には棚が出ない）
+// 今日のひとこと：日付で作品を1本決め、その本文から一文だけ出す（題名・作者は伏せる。2026-12-15）
+function dayHash(str){let h=2166136261;for(const c of str){h^=c.codePointAt(0);h=Math.imul(h,16777619);}return h>>>0;}
+function todayQuote(now){
+  const key=localDate(now||Date.now()), h=dayHash(key);
+  for(let k=0;k<WORKS.length;k++){
+    const work=WORKS[(h+k*7919)%WORKS.length];
+    const sentences=(work.body.match(/[^。！？\n]+[。！？]+[」』）)]*/g)||[])
+      .map((t)=>t.trim()).filter((t)=>t.length>=14&&t.length<=50&&!/[（(《［]/.test(t)&&!/^([」』）)と、]|が、|――)/.test(t));
+    if(!sentences.length)continue;
+    let text=sentences[dayHash(key+work.id)%sentences.length];
+    // かぎかっこの片方だけが残らないようにする
+    if((text.match(/「/g)||[]).length!==(text.match(/」/g)||[]).length)text=text.replace(/[「」]/g,"");
+    return {id:work.id,text};
+  }
+  return null;
+}
+function readQuoteWork(){
+  const q=todayQuote();if(!q)return;
+  state.bag=state.bag.filter((id)=>id!==q.id);
+  const s=ensureShelf(q.id);
+  if(state.currentId===q.id&&hasInProgress())startWork(q.id,state.page);
+  else startWork(q.id,0,(s.finished||s.dropped)?"reread":"random");
 }
 function showHome(){
-  renderHomeShelf("liked",el["home-liked"]);
-  renderHomeShelf("history",el["home-history"]);
-  el["home-stats"].textContent=state.readCount?`これまで ${state.readCount} 本読みました`:"";
+  const q=todayQuote();
+  el["home-quote"].hidden=!q;
+  if(q)el["home-quote-text"].textContent=q.text;
   const now=new Date(),wd=["日","月","火","水","木","金","土"];
   el["home-date"].textContent=`${now.getFullYear()}年${now.getMonth()+1}月${now.getDate()}日（${wd[now.getDay()]}）`;
   // 読み方の案内は、まだ1本も読み始めていない人にだけ出す
-  el["home-help"].hidden=!!(state.readCount||hasInProgress()||state.history.length);
+  const firstTime=!(state.readCount||hasInProgress()||state.history.length);
+  el["home-help"].hidden=!firstTime;
+  el["home-lead"].hidden=!firstTime; // 説明文も初めての人にだけ
   // 読みかけがあれば、その続きから開くことをボタンで示す
   el["home-random"].textContent=hasInProgress()?"続きを読む":"読む";
   showScreen("home");
@@ -381,8 +425,8 @@ el.reveal.addEventListener("click",(e)=>{
 });
 el["reveal-next"].addEventListener("click",goNext);
 el["home-random"].addEventListener("click",startRandom);
-el["home-liked"].addEventListener("click",()=>showLibrary("liked"));
-el["home-history"].addEventListener("click",()=>showLibrary("history"));
+el["home-quote"].addEventListener("click",readQuoteWork);
+el["stats-back"].addEventListener("click",showHome);
 el["library-back"].addEventListener("click",showHome);
 // メニュー
 function canQuit(){return !el.reader.hidden&&state.mode==="random";}
@@ -393,6 +437,9 @@ el["sheet-close"].addEventListener("click",closeMenu);
 el["sheet-backdrop"].addEventListener("click",(e)=>{if(e.target===el["sheet-backdrop"])closeMenu();});
 document.addEventListener("keydown",(e)=>{if(e.key==="Escape"&&!el["sheet-backdrop"].hidden)closeMenu();});
 el["sheet-home"].addEventListener("click",()=>{closeMenu();showHome();});
+el["sheet-liked"].addEventListener("click",()=>{closeMenu();showLibrary("liked");});
+el["sheet-history"].addEventListener("click",()=>{closeMenu();showLibrary("history");});
+el["sheet-stats"].addEventListener("click",()=>{closeMenu();showStats();});
 el["sheet-quit"].addEventListener("click",()=>{closeMenu();if(canQuit())el["quit-backdrop"].hidden=false;});
 el["quit-cancel"].addEventListener("click",()=>{el["quit-backdrop"].hidden=true;});
 el["quit-backdrop"].addEventListener("click",(e)=>{if(e.target===el["quit-backdrop"])el["quit-backdrop"].hidden=true;});

@@ -20,7 +20,7 @@
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://smsususu.github.io/hitokuchi/ogp.png">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="style.css?v=20261215-2320">
+<link rel="stylesheet" href="style.css?v=20261215-2340">
 </head>
 <body>
 <div id="app">
@@ -29,18 +29,30 @@
     <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
   </button>
 
-  <!-- ホーム（表紙と一つにした。初めての人も2回目以降もここから。2026-12-15） -->
+  <!-- ホーム（表紙と一つにした。初めての人も2回目以降もここから。2026-12-15）
+       色は白と黒だけ。題字は縦書きで背表紙のように。いいね・履歴・足あとはメニューから -->
   <section id="home" class="screen" hidden>
     <p id="home-date" class="cover-date"></p>
-    <h1 class="home-title">ひとくち文庫</h1>
-    <p class="home-lead">タイトルも作者も伏せた掌編が、ランダムに。<br>読み終えたときだけ、明かされます。</p>
+    <h1 class="home-spine" aria-label="ひとくち文庫"><span class="home-spine-text">ひとくち文庫</span></h1>
+    <p id="home-lead" class="home-lead" hidden>タイトルも作者も伏せた掌編が、ランダムに。<br>読み終えたときだけ、明かされます。</p>
+    <button id="home-quote" type="button" class="home-quote" aria-describedby="home-quote-label">
+      <span id="home-quote-label" class="home-quote-label">今日のひとこと</span>
+      <span id="home-quote-text" class="home-quote-text"></span>
+      <span class="home-quote-more">この話を読む</span>
+    </button>
     <button id="home-random" type="button" class="primary-button">読む</button>
-    <p id="home-stats" class="home-stats"></p>
     <p id="home-help" class="home-help" hidden>右タップで進む・左端タップで戻る</p>
-    <div class="shelf-buttons">
-      <button id="home-liked" type="button" class="shelf-button"></button>
-      <button id="home-history" type="button" class="shelf-button"></button>
-    </div>
+  </section>
+
+  <section id="stats" class="screen" hidden>
+    <h2 class="screen-heading">読書の足あと</h2>
+    <dl class="stats-list">
+      <div class="stats-item"><dt>これまで</dt><dd><span id="stats-total">0</span>本</dd></div>
+      <div class="stats-item"><dt>今週</dt><dd><span id="stats-week">0</span>本</dd></div>
+      <div class="stats-item"><dt>続けて読んだ日</dt><dd><span id="stats-streak">0</span>日</dd></div>
+    </dl>
+    <p class="stats-note">今週は月曜から数えます。1日1本でも読めば「続けて読んだ日」が伸びます。</p>
+    <button id="stats-back" type="button" class="text-button">ホームに戻る</button>
   </section>
 
   <section id="library" class="screen" hidden>
@@ -101,6 +113,9 @@
   <div id="sheet-backdrop" hidden>
     <div id="sheet" role="dialog" aria-modal="true" aria-label="メニュー">
       <button type="button" class="sheet-button" id="sheet-home">ホーム</button>
+      <button type="button" class="sheet-button" id="sheet-liked">いいねした話</button>
+      <button type="button" class="sheet-button" id="sheet-history">読書履歴</button>
+      <button type="button" class="sheet-button" id="sheet-stats">読書の足あと</button>
       <div class="menu-settings">
         <fieldset class="setting">
           <legend>文字サイズ</legend>
@@ -163,7 +178,7 @@
   </div>
 </div>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
-<script src="data.js?v=20261215-2320"></script>
-<script src="app.js?v=20261215-2320"></script>
+<script src="data.js?v=20261215-2340"></script>
+<script src="app.js?v=20261215-2340"></script>
 </body>
 </html>

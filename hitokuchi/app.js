@@ -30,10 +30,13 @@ const el = {};
  "quit-backdrop","quit-reveal","quit-skip","quit-cancel"].forEach((id)=>{el[id]=document.getElementById(id);});
 
 // ---- ページ分割（既存ロジック再利用） ----
+// 本文は縦書き（2026-12-15）。1ページの高さを決めて --page-h に入れ、横幅に収まる分だけを1ページにする
 function textLimit(){
-  const appH=document.getElementById("app").clientHeight;
-  const fontPx=parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--reader-size"))||19;
-  return appH-48-appH*0.1-40-28-fontPx*4.1;
+  const app=document.getElementById("app");
+  const appH=app.clientHeight, appW=app.clientWidth;
+  const pageH=Math.max(200,Math.floor(appH-48-40-36-appH*0.05));
+  document.documentElement.style.setProperty("--page-h",pageH+"px");
+  return appW-56-8;
 }
 function getProbe(){
   let probe=document.getElementById("page-probe");
@@ -55,18 +58,43 @@ function fillText(node,str){
   if(i<str.length)node.appendChild(document.createTextNode(str.slice(i)));
 }
 function splitIntoPages(body){
-  const sentences=body.match(/[^。！？]+[。！？]+[」』）)]*|[^。！？]+$/g)||[body];
   const probe=getProbe(), limit=textLimit();
-  const fits=(t)=>{fillText(probe,t.replace(/^\n+/,"").replace(/\n+$/,""));return probe.offsetHeight<=limit;};
-  const pages=[];let current="";
-  for(const s of sentences){
-    if(current&&!fits(current+s)){pages.push(current);current=s;}else current+=s;
+  const trim=(t)=>t.replace(/^\n+/,"").replace(/\n+$/,"");
+  const fits=(t)=>{fillText(probe,trim(t));return probe.offsetWidth<=limit;};
+  const hasLayout=limit>0&&probe.offsetHeight>0; // 試験環境など、測れないときは1文ずつ
+  let units=body.match(/[^。！？]+[。！？]+[」』）)]*|[^。！？]+$/g)||[body];
+  // 1文が1ページに入りきらないときは、入るところで割る（読み仮名の付いた語は割らない）
+  if(hasLayout){
+    const out=[];
+    for(const u of units){
+      if(fits(u)){out.push(u);continue;}
+      let atoms=u.match(/｜[^《]*《[^》]*》|[\s\S]/g);
+      while(atoms.length){
+        let lo=1,hi=atoms.length;
+        while(lo<hi){const mid=Math.ceil((lo+hi)/2);if(fits(atoms.slice(0,mid).join("")))lo=mid;else hi=mid-1;}
+        out.push(atoms.slice(0,lo).join(""));atoms=atoms.slice(lo);
+      }
+    }
+    units=out;
   }
-  if(current)pages.push(current);
-  if(pages.length>1&&pages[pages.length-1].length<60&&fits(pages[pages.length-2]+pages[pages.length-1])){
-    pages[pages.length-2]+=pages.pop();
+  const pages=[];let current=[];
+  for(const u of units){
+    if(current.length&&!fits(current.join("")+u)){pages.push(current);current=[u];}else current.push(u);
   }
-  return pages.map((p)=>p.replace(/^\n+/,"").replace(/\n+$/,""));
+  if(current.length)pages.push(current);
+  if(hasLayout){
+    // 最後のページには「—了—」が入るので、その分の余白を見る
+    const END="\n\n—了—";
+    const last=pages[pages.length-1];
+    if(last.length>1&&!fits(last.join("")+END))pages.push([last.pop()]);
+    if(pages.length>1){
+      const tail=pages[pages.length-1].join(""),prev=pages[pages.length-2].join("");
+      if(tail.length<60&&fits(prev+tail+END))pages[pages.length-2].push(...pages.pop());
+    }
+  }else if(pages.length>1&&pages[pages.length-1].join("").length<60&&fits(pages[pages.length-2].join("")+pages[pages.length-1].join(""))){
+    pages[pages.length-2].push(...pages.pop());
+  }
+  return pages.map((p)=>trim(p.join("")));
 }
 
 // ---- 検証: 群分けとログ ----
@@ -377,12 +405,13 @@ el["library-next"].addEventListener("click",()=>{libraryPage++;renderLibrary();}
 // ---- イベント ----
 el.reader.addEventListener("click",(e)=>{
   const rect=el.reader.getBoundingClientRect();
-  if(e.clientX-rect.left<rect.width*0.18)prevPage();else nextPage();
+  // 縦書きなので、右端（18%）で前のページ、それ以外（左側）で次のページ
+  if(e.clientX-rect.left>rect.width*0.82)prevPage();else nextPage();
 });
 document.addEventListener("keydown",(e)=>{
   if(el.reader.hidden)return;
-  if(e.key==="ArrowRight"||e.key===" ")nextPage();
-  if(e.key==="ArrowLeft")prevPage();
+  if(e.key==="ArrowLeft"||e.key===" ")nextPage();
+  if(e.key==="ArrowRight")prevPage();
 });
 el["reveal-like"].addEventListener("click",()=>{
   const s=ensureShelf(state.currentId);
@@ -424,11 +453,11 @@ el["reveal-share"].addEventListener("click",async()=>{
   const opened=window.open(intent,"_blank","noopener");
   if(!opened)copyShareText(); // ポップアップが開けない環境ではコピーに倒す
 });
-// 感想画面の左側（本文と同じく左18%）をタップすると本文の最後のページに戻る。ボタンの上は除く（2026-12-15）
+// 感想画面の右側（本文で前に戻るのと同じ右18%）をタップすると本文の最後のページに戻る。ボタンの上は除く（2026-12-15）
 el.reveal.addEventListener("click",(e)=>{
   if(e.target.closest("button,a,input,textarea"))return;
   const rect=el.reveal.getBoundingClientRect();
-  if(e.clientX-rect.left<rect.width*0.18){renderPage();showScreen("reader");}
+  if(e.clientX-rect.left>rect.width*0.82){renderPage();showScreen("reader");}
 });
 el["reveal-next"].addEventListener("click",goNext);
 el["home-random"].addEventListener("click",startRandom);

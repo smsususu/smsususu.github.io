@@ -11,7 +11,8 @@ function boot(store, tweak) {
   w.sent = [];
   w.fetch = (u, o) => { if (o && o.body) w.sent.push(JSON.parse(o.body)); return Promise.resolve({ ok: false, json: async () => ({}) }); };
   w.navigator.clipboard = { writeText: async () => {} };
-  w.eval(scripts[0]); if (tweak) tweak(w.ATOGAKI_WORKS); w.eval(scripts[1] + ";window.__state=state;");
+  w.HTMLElement.prototype.getBoundingClientRect = () => ({ left: 0, top: 0, width: 400, height: 800, right: 400, bottom: 800 });
+  w.eval(scripts[0]); if (tweak) tweak(w.ATOGAKI_WORKS); w.eval(scripts[1] + ";window.__state=state;window.__split=splitIntoPages;");
   return w;
 }
 const dump = (w) => { const o = {}; for (let i = 0; i < w.localStorage.length; i++) { const k = w.localStorage.key(i); o[k] = w.localStorage.getItem(k); } return o; };
@@ -21,7 +22,9 @@ let ok = 0, fail = 0;
 const check = (n, c, i) => { if (c) ok++; else { fail++; console.log("FAIL", n, i === undefined ? "" : JSON.stringify(i)); } };
 // メニューから棚を開いて件数を数える（ホームに戻る）
 const shelfCount = (w, kind) => { $(w, "menu-button").click(); $(w, kind === "liked" ? "sheet-liked" : "sheet-history").click(); const n = w.document.querySelectorAll("#library-list .library-item").length; $(w, "library-back").click(); return n; };
-const tap = (w) => $(w, "reader").dispatchEvent(new w.MouseEvent("click", { clientX: 300, bubbles: true }));
+// 縦書き：左側のタップで次へ、右端のタップで前へ
+const tap = (w) => $(w, "reader").dispatchEvent(new w.MouseEvent("click", { clientX: 100, bubbles: true }));
+const tapRight = (w) => $(w, "reader").dispatchEvent(new w.MouseEvent("click", { clientX: 380, bubbles: true }));
 
 // 1 初めての端末：表紙
 let w = boot();
@@ -158,10 +161,37 @@ const kinds = sent.filter((b) => b.kind === "log").map((b) => b.event.type + (b.
 check("likeは1回だけ送る", kinds.filter((k) => k.startsWith("like")).join() === "like:1" && kinds.includes("unlike") && kinds.includes("relike"), kinds);
 const clickAt = (x) => $(w, "reveal").dispatchEvent(new w.MouseEvent("click", { bubbles: true, clientX: x }));
 w.HTMLElement.prototype.getBoundingClientRect = () => ({ left: 0, top: 0, width: 400, height: 800, right: 400, bottom: 800 });
-clickAt(300);
-check("右タップでは戻らない", visible(w).join() === "reveal");
-clickAt(30);
-check("左タップで本文へ", visible(w).join() === "reader" && $(w, "progress").children.length > 0);
+clickAt(100);
+check("左タップでは戻らない", visible(w).join() === "reveal");
+clickAt(380);
+check("右タップで本文へ", visible(w).join() === "reader" && $(w, "progress").children.length > 0);
+// 11 縦書きのページ割り：測れる環境を模して、はみ出さない・文を失わない・読み仮名を割らない（2026-12-15）
+{
+  const v = boot({ hitokuchi_cover_seen: "1" }, (ws) => {
+    const x = ws[0];
+    x.body = "あ".repeat(700) + "。" + "一人の｜下人《げにん》が待っていた。".repeat(40) + "おわり。";
+    ws.length = 1;
+  });
+  const colChars = 30, colW = 36, plain = (t) => t.replace(/｜([^《]*)《[^》]*》/g, "$1").replace(/\n/g, "");
+  Object.defineProperty(v.HTMLElement.prototype, "offsetHeight", { configurable: true, get() { return 600; } });
+  Object.defineProperty(v.HTMLElement.prototype, "offsetWidth", { configurable: true, get() { return Math.ceil(plain(this.textContent).length / colChars) * colW; } });
+  Object.defineProperty(v.document.getElementById("app"), "clientWidth", { configurable: true, get() { return 400; } });
+  Object.defineProperty(v.document.getElementById("app"), "clientHeight", { configurable: true, get() { return 800; } });
+  const body = v.ATOGAKI_WORKS[0].body, pages = v.__split(body), limit = 400 - 64;
+  const width = (t) => Math.ceil(plain(t).length / colChars) * colW;
+  check("縦書き：どのページも幅に収まる", pages.every((p) => width(p) <= limit), pages.map(width));
+  check("縦書き：割っても本文は欠けない", pages.join("") === body, [pages.join("").length, body.length]);
+  check("縦書き：長い1文は割る", pages.length >= 4 && plain(pages[0]).length <= 9 * colChars, pages.map((p) => plain(p).length));
+  check("縦書き：読み仮名の語は割らない", pages.every((p) => !/｜[^《]*$/.test(p) && !/^[^｜]*《/.test(p)));
+  check("縦書き：最後のページに「了」の余白", width(pages[pages.length - 1] + "\n\n—了—") <= limit);
+  // 右端タップで前のページ、左矢印で次
+  v.document.querySelector("#home-random").click();
+  tap(v); const p1 = v.__state.page; tapRight(v);
+  check("縦書き：左で次・右で前", p1 === 1 && v.__state.page === 0, [p1, v.__state.page]);
+  v.document.dispatchEvent(new v.KeyboardEvent("keydown", { key: "ArrowLeft" }));
+  check("縦書き：左矢印で次", v.__state.page === 1);
+}
+check("縦書きの指定", /\.page-text \{[^}]*writing-mode: vertical-rl/.test(require("fs").readFileSync(DIR + "/style.css", "utf8")));
 // 10 コメント機能は外した（2026-12-15）
 check("コメントのボタン・一覧・書く画面なし", !$(w, "reveal-comment") && !$(w, "comment-list") && !$(w, "comment-sheet-backdrop") && !w.document.querySelector(".comments"));
 check("いいねは残る", !!$(w, "reveal-like") && !!$(w, "reveal-like-count"));

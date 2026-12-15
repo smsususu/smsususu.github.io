@@ -929,3 +929,23 @@ html, body { position: fixed; inset: 0; width: 100%; height: 100%; overscroll-be
 /* 読み仮名 */
 .page-text ruby { ruby-position: over; }
 .page-text rt { font-size: 0.5em; letter-spacing: 0; }
+
+/* 本文の縦書き（2026-12-15）。右から左へ読み、左タップで次、右タップで前 */
+.page-text {
+  writing-mode: vertical-rl;
+  -webkit-writing-mode: vertical-rl;
+  text-orientation: mixed;
+  width: 100%;
+  height: var(--page-h, 70dvh);
+  padding-top: 0;
+  margin-top: clamp(8px, 4dvh, 40px);
+  line-height: 1.9;
+  letter-spacing: 0.06em;
+  overflow: hidden;
+  text-align: start;
+}
+/* 測定用は中身の幅だけに縮める（右端から並べる） */
+#page-probe { left: auto; right: 28px; width: auto; margin-top: 0; overflow: visible; }
+.page-text .end-mark { margin-top: 0; margin-block-start: 2em; text-align: center; }
+/* 進み具合も右から左へ */
+#progress { flex-direction: row-reverse; }

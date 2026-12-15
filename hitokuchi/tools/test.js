@@ -97,4 +97,27 @@ const old = { shelf: { [ids[0]]: { saved: true, finished: true }, [ids[1]]: { li
 w = boot({ hitokuchi_cover_seen: "1", hitokuchi_state_v2: JSON.stringify(old) });
 check("旧保存→いいねに含む", $(w, "home-liked").textContent.includes("2本"), $(w, "home-liked").textContent);
 check("旧読了→履歴", $(w, "home-history").textContent.includes("2本"), $(w, "home-history").textContent);
+check("旧連打→1回に", w.__state.shelf[ids[1]].likes === 1 && w.__state.shelf[ids[1]].likeSent === true, w.__state.shelf[ids[1]]);
+// 8 いいねは押す／外す、回数表示なし、本文へは左タップ（2026-12-15）
+w = boot({ hitokuchi_cover_seen: "1" });
+$(w, "home-random").click();
+guard = 0; while (!$(w, "reader").hidden && guard++ < 500) tap(w);
+check("開示へ", visible(w).join() === "reveal");
+check("回数表示なし", !$(w, "reveal").textContent.includes("/10") && !$(w, "reveal-back"));
+const sent = [];
+w.fetch = (u, o) => { if (o && o.body) sent.push(JSON.parse(o.body)); return Promise.resolve({ ok: false }); };
+const like = $(w, "reveal-like"), cid = w.__state.currentId;
+like.click();
+check("いいねで付く", w.__state.shelf[cid].likes === 1 && like.getAttribute("aria-pressed") === "true" && like.classList.contains("selected"));
+like.click();
+check("もう一度で外れる", w.__state.shelf[cid].likes === 0 && like.getAttribute("aria-pressed") === "false");
+like.click();
+const kinds = sent.filter((b) => b.kind === "log").map((b) => b.event.type + (b.event.n ? ":" + b.event.n : ""));
+check("likeは1回だけ送る", kinds.filter((k) => k.startsWith("like")).join() === "like:1" && kinds.includes("unlike") && kinds.includes("relike"), kinds);
+const clickAt = (x) => $(w, "reveal").dispatchEvent(new w.MouseEvent("click", { bubbles: true, clientX: x }));
+w.HTMLElement.prototype.getBoundingClientRect = () => ({ left: 0, top: 0, width: 400, height: 800, right: 400, bottom: 800 });
+clickAt(300);
+check("右タップでは戻らない", visible(w).join() === "reveal");
+clickAt(30);
+check("左タップで本文へ", visible(w).join() === "reader");
 console.log(`ok ${ok} / fail ${fail}`);

@@ -25,7 +25,7 @@ const state = {
 const el = {};
 ["progress","menu-button","cover","cover-date","cover-start","home","home-random","home-stats","home-liked","home-history",
  "library","library-heading","library-list","library-prev","library-page-info","library-next","library-back","reader","reader-head","page-text","page-indicator",
- "reveal","reveal-count","reveal-title","reveal-author","reveal-ai-label","reveal-footer","reveal-comment","reveal-comment-count","reveal-like","reveal-like-times","reveal-like-count","reveal-share","reveal-next","reveal-back","toast",
+ "reveal","reveal-count","reveal-title","reveal-author","reveal-ai-label","reveal-footer","reveal-comment","reveal-comment-count","reveal-like","reveal-like-count","reveal-share","reveal-next","toast",
  "comment-list","comment-all","comment-sheet-list","comment-sheet-backdrop","comment-sheet","comment-sheet-head","comment-sheet-avatar","comment-name","comment-input","comment-count","comment-cancel","comment-close","comment-post",
  "sheet-backdrop","sheet-home","sheet-cover","sheet-quit","sheet-close",
  "quit-backdrop","quit-reveal","quit-skip","quit-cancel"].forEach((id)=>{el[id]=document.getElementById(id);});
@@ -79,7 +79,7 @@ function getUid(){
 }
 function localDate(ts){const d=new Date(ts);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;}
 function loadLog(){try{return JSON.parse(localStorage.getItem(LOG_KEY)||"[]");}catch(e){return[];}}
-const LOG_SEND_TYPES=new Set(["open","show","finish","drop","like","save","comment","share"]);
+const LOG_SEND_TYPES=new Set(["open","show","finish","drop","like","unlike","relike","comment","share"]);
 function logEvent(type,data){
   const event=Object.assign({t:Date.now(),type},data||{});
   try{const ev=loadLog();ev.push(event);localStorage.setItem(LOG_KEY,JSON.stringify(ev.slice(-LOG_MAX)));}catch(e){}
@@ -104,6 +104,7 @@ function loadState(){
     if(typeof saved.page==="number")state.page=saved.page;
     if(Array.isArray(saved.bag))state.bag=saved.bag.filter((id)=>BY_ID.has(id));
     if(saved.shelf&&typeof saved.shelf==="object")state.shelf=saved.shelf;
+    for(const id of Object.keys(state.shelf))ensureShelf(id); // 前の版の形を今の形にそろえる
     if(typeof saved.readCount==="number")state.readCount=saved.readCount;
     if(Array.isArray(saved.history))state.history=saved.history.filter((h)=>h&&BY_ID.has(h.id));
     else{
@@ -186,9 +187,12 @@ function prevPage(){if(state.page>0){state.page--;saveState();renderPage();}}
 function ensureShelf(id){
   if(!state.shelf[id])state.shelf[id]={liked:false,likes:0,saved:false,finished:false,dropped:false};
   const s=state.shelf[id];
-  // 旧トグル方式からの移行: liked済みなら1回分として数える
+  // いいねは1作品1回（押す／外す）。前の版の連打（likes 2〜10）は1回にまとめる（2026-12-15）
   if(typeof s.likes!=="number")s.likes=s.liked?1:0;
+  if(s.likes>1)s.likes=1;
   s.liked=s.likes>0;
+  // 受け取り口へ「like」を送ったか。前の版でいいね済みなら送信済みとみなす
+  if(typeof s.likeSent!=="boolean")s.likeSent=s.likes>0;
   return s;
 }
 // 読書履歴に入れる（同じ作品はいちばん上に移す）
@@ -228,8 +232,7 @@ function showReveal(){
   renderComments(work.id);
   showScreen("reveal");
 }
-// ---- ジャンプ＋風アクション（いいね連打・お気に入り・集計表示） ----
-const LIKE_MAX=10;
+// ---- いいね（1回押す／もう一度押すと外れる）・コメント数・集計表示 ----
 // 集計API（受け取り口v3）から取った総数と、取得時点の自分の分。
 // 表示 = 総数 + （自分の現在の分 - 取得時点の自分の分）で、自分の操作を即時反映し二重計上を避ける。
 let countsBase=null; // {workId, likes, ownLikes}
@@ -241,10 +244,8 @@ function resetRevealCounts(workId){
 function formatCount(n){return n===null||n===undefined?"—":n.toLocaleString("ja-JP");}
 function renderRevealActions(){
   const s=ensureShelf(state.currentId);
-  el["reveal-like-times"].textContent=`${s.likes}/${LIKE_MAX}回`;
   el["reveal-like"].classList.toggle("selected",s.likes>0);
-  el["reveal-like"].classList.toggle("maxed",s.likes>=LIKE_MAX);
-  el["reveal-like"].setAttribute("aria-disabled",String(s.likes>=LIKE_MAX));
+  el["reveal-like"].setAttribute("aria-pressed",String(s.likes>0));
   if(countsBase&&countsBase.workId===state.currentId&&countsBase.likes!==null){
     el["reveal-like-count"].textContent=formatCount(Math.max(0,countsBase.likes+(s.likes-countsBase.ownLikes)));
   }else{
@@ -264,26 +265,9 @@ async function fetchCounts(workId){
     renderRevealActions();
   }catch(e){/* 失敗時は自分の分だけ表示のまま */}
 }
-// いいね送信は連打のたび送らず、まとめて1回（logEvent like, n=回数）。
-// 最後の押下から3秒・次へ進む・本文に戻る・ページ離脱で flush する。
-let pendingLikes=null; // {workId, n, timer}
-function flushPendingLikes(){
-  if(!pendingLikes)return;
-  clearTimeout(pendingLikes.timer);
-  const {workId,n}=pendingLikes;pendingLikes=null;
-  if(n>0)logEvent("like",{work:workId,n});
-}
-function queueLikeSend(workId){
-  if(pendingLikes&&pendingLikes.workId!==workId)flushPendingLikes();
-  if(!pendingLikes)pendingLikes={workId,n:0,timer:0};
-  pendingLikes.n++;
-  clearTimeout(pendingLikes.timer);
-  pendingLikes.timer=setTimeout(flushPendingLikes,3000);
-}
-window.addEventListener("pagehide",flushPendingLikes);
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")flushPendingLikes();});
+// いいねの送信：1作品につき1端末1回だけ「like」(n=1)を送る。外したときは「unlike」を記録として送る。
+// 受け取り口の集計は like の n を足す前提なので、外しても総数は減らない（付け直しても増えない）。
 function goNext(){
-  flushPendingLikes();
   if(state.mode==="reread"){showHome();return;}
   state.shownId=null;
   startWork(drawNext(),0);
@@ -353,12 +337,14 @@ document.addEventListener("keydown",(e)=>{
 });
 el["reveal-like"].addEventListener("click",()=>{
   const s=ensureShelf(state.currentId);
-  if(s.likes>=LIKE_MAX)return; // 1作品10回で打ち止め
-  s.likes++;s.liked=true;
-  queueLikeSend(state.currentId);
+  const on=!(s.likes>0);
+  s.likes=on?1:0;s.liked=on;
+  if(on&&!s.likeSent){s.likeSent=true;logEvent("like",{work:state.currentId,n:1});}
+  else logEvent(on?"relike":"unlike",{work:state.currentId});
   saveState();renderRevealActions();
   const btn=el["reveal-like"];
-  btn.classList.remove("pop");void btn.offsetWidth;btn.classList.add("pop");
+  btn.classList.remove("pop");
+  if(on){void btn.offsetWidth;btn.classList.add("pop");}
 });
 // シェア（開示画面）。「名前で選ばない出会い」を売りにするため、作品名・作者は伏せた文面にする。
 // 代替案: 読んだ作品への言及として作者名だけ入れる（例:「知らないまま読んだら、○○だった。ひとくち文庫」）。
@@ -389,7 +375,12 @@ el["reveal-share"].addEventListener("click",async()=>{
   const opened=window.open(intent,"_blank","noopener");
   if(!opened)copyShareText(); // ポップアップが開けない環境ではコピーに倒す
 });
-el["reveal-back"].addEventListener("click",()=>{flushPendingLikes();renderPage();showScreen("reader");});
+// 感想画面の左側（本文と同じく左18%）をタップすると本文の最後のページに戻る。ボタンやコメント欄の上は除く（2026-12-15）
+el.reveal.addEventListener("click",(e)=>{
+  if(e.target.closest("button,a,input,textarea,.comments"))return;
+  const rect=el.reveal.getBoundingClientRect();
+  if(e.clientX-rect.left<rect.width*0.18){renderPage();showScreen("reader");}
+});
 el["reveal-next"].addEventListener("click",goNext);
 el["home-random"].addEventListener("click",startRandom);
 el["home-liked"].addEventListener("click",()=>showLibrary("liked"));
@@ -403,8 +394,8 @@ el["menu-button"].addEventListener("click",()=>{el["sheet-backdrop"].hidden?open
 el["sheet-close"].addEventListener("click",closeMenu);
 el["sheet-backdrop"].addEventListener("click",(e)=>{if(e.target===el["sheet-backdrop"])closeMenu();});
 document.addEventListener("keydown",(e)=>{if(e.key==="Escape"&&!el["sheet-backdrop"].hidden)closeMenu();});
-el["sheet-home"].addEventListener("click",()=>{flushPendingLikes();closeMenu();showHome();});
-el["sheet-cover"].addEventListener("click",()=>{flushPendingLikes();closeMenu();showCover();});
+el["sheet-home"].addEventListener("click",()=>{closeMenu();showHome();});
+el["sheet-cover"].addEventListener("click",()=>{closeMenu();showCover();});
 el["sheet-quit"].addEventListener("click",()=>{closeMenu();if(canQuit())el["quit-backdrop"].hidden=false;});
 el["quit-cancel"].addEventListener("click",()=>{el["quit-backdrop"].hidden=true;});
 el["quit-backdrop"].addEventListener("click",(e)=>{if(e.target===el["quit-backdrop"])el["quit-backdrop"].hidden=true;});

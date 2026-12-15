@@ -23,7 +23,7 @@ const state = {
   shownAt: 0,
 };
 const el = {};
-["progress","menu-button","cover","cover-date","cover-start","home","home-random","home-stats","home-liked","home-history","home-liked-list","home-history-list",
+["progress","menu-button","cover","cover-date","cover-start","home","home-random","home-stats","home-liked","home-history",
  "library","library-heading","library-list","library-prev","library-page-info","library-next","library-back","reader","reader-head","page-text","page-indicator",
  "reveal","reveal-count","reveal-title","reveal-author","reveal-ai-label","reveal-footer","reveal-comment","reveal-comment-count","reveal-like","reveal-like-times","reveal-like-count","reveal-share","reveal-next","reveal-back","toast",
  "comment-list","comment-all","comment-sheet-list","comment-sheet-backdrop","comment-sheet","comment-sheet-head","comment-sheet-avatar","comment-name","comment-input","comment-count","comment-cancel","comment-close","comment-post",
@@ -293,26 +293,21 @@ function goNext(){
 function likedWorks(){return WORKS.filter((w)=>{const s=state.shelf[w.id];return s&&(s.likes>0||s.liked||s.saved);});}
 function historyWorks(){return state.history.map((h)=>BY_ID.get(h.id)).filter(Boolean);}
 function listWorks(kind){return kind==="history"?historyWorks():likedWorks();}
-function makeWorkItem(work,compact){
-  const item=document.createElement("button");item.type="button";item.className="library-item"+(compact?" home-item":"");
+function makeWorkItem(work){
+  const item=document.createElement("button");item.type="button";item.className="library-item";
   const t=document.createElement("span");t.className="library-item-title";t.textContent=work.title;
   const a=document.createElement("span");a.className="library-item-author";a.textContent=work.author+(work.ai?"　AI":"");
   item.append(t,a);
   item.addEventListener("click",()=>startWork(work.id,0,"reread"));
   return item;
 }
-const HOME_PREVIEW=2; // ホームに出す最新の本数
-function renderHomeShelf(kind,btn,list){
-  const items=listWorks(kind);
-  btn.textContent=`${kind==="history"?"読書履歴":"いいねした話"}　${items.length}本`;
-  list.innerHTML="";
-  const shown=kind==="history"?items.slice(0,HOME_PREVIEW):items.slice(-HOME_PREVIEW).reverse();
-  for(const work of shown)list.appendChild(makeWorkItem(work,true));
-  list.hidden=!shown.length;
+// ホームはボタンだけ（本数のみ）。押すと一覧が開く（2026-12-15）
+function renderHomeShelf(kind,btn){
+  btn.textContent=`${kind==="history"?"読書履歴":"いいねした話"}　${listWorks(kind).length}本`;
 }
 function showHome(){
-  renderHomeShelf("liked",el["home-liked"],el["home-liked-list"]);
-  renderHomeShelf("history",el["home-history"],el["home-history-list"]);
+  renderHomeShelf("liked",el["home-liked"]);
+  renderHomeShelf("history",el["home-history"]);
   el["home-stats"].textContent=state.readCount?`これまで ${state.readCount} 本読みました`:"";
   // 読みかけがあれば、その続きから開くことをボタンで示す
   el["home-random"].textContent=hasInProgress()?"続きを読む":"ランダムに読む";
@@ -337,7 +332,7 @@ function renderLibrary(){
     el["library-list"].appendChild(p);
   }
   for(const work of items.slice(libraryPage*LIBRARY_PAGE_SIZE,(libraryPage+1)*LIBRARY_PAGE_SIZE)){
-    el["library-list"].appendChild(makeWorkItem(work,false));
+    el["library-list"].appendChild(makeWorkItem(work));
   }
   el["library-page-info"].textContent=items.length?`${libraryPage+1} / ${pages}`:"";
   el["library-prev"].disabled=libraryPage<=0;

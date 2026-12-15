@@ -788,15 +788,7 @@ html, body { position: fixed; inset: 0; width: 100%; height: 100%; overscroll-be
 #app { height: 100%; }
 #reveal { overflow: hidden !important; }
 
-/* ホームのいいね・読書履歴（最新2本をボタンの下に出す。2026-12-15） */
+/* ホームのいいね・読書履歴（ボタンだけ。押すと一覧。2026-12-15） */
 #home .home-title { margin-bottom: clamp(16px, 4dvh, 44px); }
 #home .shelf-buttons { margin-top: clamp(14px, 3dvh, 36px); gap: clamp(10px, 2dvh, 18px); max-width: 380px; }
-.home-shelf { display: flex; flex-direction: column; width: 100%; }
 #home .shelf-button { padding: clamp(12px, 2dvh, 18px); }
-.home-list { display: flex; flex-direction: column; padding: 0 6px; }
-.home-list[hidden] { display: none; }
-.home-item { padding: clamp(6px, 1.2dvh, 10px) 6px; gap: 2px; }
-.home-item .library-item-title { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.home-item .library-item-author { font-size: 12px; }
-.home-item:last-child { border-bottom: none; }
-@media (max-height: 600px) { .home-list .home-item:nth-child(2) { display: none; } }

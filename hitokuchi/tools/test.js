@@ -71,8 +71,11 @@ check("→本文", visible(w).join() === "reader");
 // 7 読書履歴・いいねだけ・結果コピーなし（2026-12-15）
 w = boot(store);
 check("履歴ボタン1本", $(w, "home-history").textContent.includes("読書履歴") && $(w, "home-history").textContent.includes("1本"), $(w, "home-history").textContent);
-check("ホームに履歴の作品名", $(w, "home-history-list").textContent.includes(w.ATOGAKI_WORKS.find((x) => x.id === first).title));
-check("ホームにいいねの作品名", !$(w, "home-liked-list").hidden && $(w, "home-liked-list").querySelectorAll(".home-item").length === 1);
+check("ホームに作品名を出さない", !$(w, "home").textContent.includes(w.ATOGAKI_WORKS.find((x) => x.id === first).title) && !$(w, "home").querySelector(".library-item"));
+check("いいねボタン1本", $(w, "home-liked").textContent.includes("いいねした話") && $(w, "home-liked").textContent.includes("1本"), $(w, "home-liked").textContent);
+$(w, "home-liked").click();
+check("いいねの棚", visible(w).join() === "library" && $(w, "library-heading").textContent === "いいねした話" && w.document.querySelectorAll(".library-item").length === 1);
+w = boot(store);
 check("保存ボタンなし", !$(w, "reveal-save") && !$(w, "home-saved"));
 check("結果をコピーなし", !$(w, "sheet-copy") && !w.document.body.textContent.includes("結果をコピー"));
 $(w, "home-history").click();

@@ -406,7 +406,20 @@ function renderLibrary(){
 el["library-prev"].addEventListener("click",()=>{libraryPage--;renderLibrary();});
 el["library-next"].addEventListener("click",()=>{libraryPage++;renderLibrary();});
 // ---- イベント ----
+// スワイプでもめくる（2026-12-16）。縦書きの本と同じ向き：指を右へ払うと次のページ、左へ払うと前のページ
+// 横に40px以上、縦の動きの1.5倍以上、0.8秒以内のときだけスワイプとみなす。スワイプのあとに来るクリックは無視する
+let swipeStart=null,swipeAt=0;
+el.reader.addEventListener("pointerdown",(e)=>{if(e.isPrimary!==false)swipeStart={x:e.clientX,y:e.clientY,t:Date.now()};});
+el.reader.addEventListener("pointercancel",()=>{swipeStart=null;});
+el.reader.addEventListener("pointerup",(e)=>{
+  const s=swipeStart;swipeStart=null;if(!s)return;
+  const dx=e.clientX-s.x,dy=e.clientY-s.y;
+  if(Math.abs(dx)<40||Math.abs(dx)<Math.abs(dy)*1.5||Date.now()-s.t>800)return;
+  swipeAt=Date.now();
+  if(dx>0)nextPage();else prevPage();
+});
 el.reader.addEventListener("click",(e)=>{
+  if(Date.now()-swipeAt<500)return; // スワイプの直後に来るクリックでもう1ページ進まないように
   const rect=el.reader.getBoundingClientRect();
   // 縦書きなので、右端（18%）で前のページ、それ以外（左側）で次のページ
   if(e.clientX-rect.left>rect.width*0.82)prevPage();else nextPage();

@@ -190,6 +190,19 @@ check("右タップで本文へ", visible(w).join() === "reader" && $(w, "progre
   check("縦書き：左で次・右で前", p1 === 1 && v.__state.page === 0, [p1, v.__state.page]);
   v.document.dispatchEvent(new v.KeyboardEvent("keydown", { key: "ArrowLeft" }));
   check("縦書き：左矢印で次", v.__state.page === 1);
+  // スワイプ（2026-12-16）：指を右へ払うと次、左へ払うと前。短い動き・縦の動きはめくらない
+  const swipe = (x0, y0, x1, y1) => { const r = $(v, "reader");
+    r.dispatchEvent(new v.MouseEvent("pointerdown", { clientX: x0, clientY: y0, bubbles: true }));
+    r.dispatchEvent(new v.MouseEvent("pointerup", { clientX: x1, clientY: y1, bubbles: true })); };
+  swipe(100, 400, 260, 410); const s1 = v.__state.page;
+  swipe(300, 400, 120, 395); const s2 = v.__state.page;
+  check("スワイプ：右へで次・左へで前", s1 === 2 && s2 === 1, [s1, s2]);
+  swipe(200, 400, 225, 400); swipe(200, 200, 260, 500);
+  check("スワイプ：短い動き・縦の動きではめくらない", v.__state.page === 1, v.__state.page);
+  swipe(100, 400, 260, 400); tap(v);
+  check("スワイプ：直後のクリックで二重に進まない", v.__state.page === 2, v.__state.page);
+  const css = require("fs").readFileSync(DIR + "/style.css", "utf8");
+  check("スワイプ：本文は横の動きをブラウザに渡さない", /#reader \{[^}]*touch-action: pan-y pinch-zoom/.test(css) && /#reader \{[^}]*user-select: none/.test(css));
 }
 check("縦書きの指定", /\.page-text \{[^}]*writing-mode: vertical-rl/.test(require("fs").readFileSync(DIR + "/style.css", "utf8")));
 // 12 読み仮名入りのデータ（青空文庫の原文のルビだけ。2026-12-15）

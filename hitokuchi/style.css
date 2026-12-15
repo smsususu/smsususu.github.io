@@ -184,6 +184,9 @@ body {
   cursor: pointer;
   user-select: none;
   -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  /* 横のスワイプはページめくりに使う（縦の動きと拡大はブラウザに任せる。本文は縦にスクロールしない）2026-12-16 */
+  touch-action: pan-y pinch-zoom;
 }
 
 /* 先出し群（検証テスト用）だけに出る、タイトル・作者の表示 */

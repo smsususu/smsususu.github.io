@@ -20,7 +20,7 @@
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://smsususu.github.io/hitokuchi/ogp.png">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="style.css?v=20261215-1720">
+<link rel="stylesheet" href="style.css?v=20261215-1820">
 </head>
 <body>
 <div id="app">
@@ -42,8 +42,14 @@
     <button id="home-random" type="button" class="primary-button">ランダムに読む</button>
     <p id="home-stats" class="home-stats"></p>
     <div class="shelf-buttons">
-      <button id="home-liked" type="button" class="shelf-button"></button>
-      <button id="home-saved" type="button" class="shelf-button"></button>
+      <div class="home-shelf">
+        <button id="home-liked" type="button" class="shelf-button"></button>
+        <div id="home-liked-list" class="home-list" hidden></div>
+      </div>
+      <div class="home-shelf">
+        <button id="home-history" type="button" class="shelf-button"></button>
+        <div id="home-history-list" class="home-list" hidden></div>
+      </div>
     </div>
   </section>
 
@@ -89,13 +95,6 @@
         </button>
         <p id="reveal-like-count" class="jump-count jump-count-large">—</p>
       </div>
-      <div class="jump-col">
-        <button id="reveal-save" type="button" class="jump-circle jump-circle-small" aria-pressed="false" aria-label="お気に入りに保存">
-          <span class="jump-circle-label">お気に入り</span>
-          <svg class="jump-icon jump-icon-star" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>
-        </button>
-        <p id="reveal-save-count" class="jump-count">—</p>
-      </div>
     </div>
     <button id="reveal-share" type="button" class="jump-share">
       <svg class="jump-icon jump-icon-share" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 15V3M7 8l5-5 5 5M5 15v5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5"/></svg>
@@ -129,9 +128,6 @@
         </div>
       </div>
       <button type="button" class="sheet-button" id="sheet-quit">この作品をやめる</button>
-      <button type="button" class="sheet-button" id="sheet-copy">結果をコピー（検証用）</button>
-      <p id="copy-status" class="copy-status" role="status"></p>
-      <textarea id="copy-fallback" class="copy-fallback" rows="4" readonly hidden></textarea>
       <button type="button" class="sheet-button sheet-close" id="sheet-close">閉じる</button>
     </div>
   </div>
@@ -169,7 +165,7 @@
   </div>
 </div>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
-<script src="data.js?v=20261215-1720"></script>
-<script src="app.js?v=20261215-1720"></script>
+<script src="data.js?v=20261215-1820"></script>
+<script src="app.js?v=20261215-1820"></script>
 </body>
 </html>

@@ -68,4 +68,30 @@ w = boot({ hitokuchi_cover_seen: "1" });
 check("古い端末・状態なし→ホーム", visible(w).join() === "home" && $(w, "home-random").textContent === "ランダムに読む");
 $(w, "home-random").click();
 check("→本文", visible(w).join() === "reader");
+// 7 読書履歴・いいねだけ・結果コピーなし（2026-12-15）
+w = boot(store);
+check("履歴ボタン1本", $(w, "home-history").textContent.includes("読書履歴") && $(w, "home-history").textContent.includes("1本"), $(w, "home-history").textContent);
+check("ホームに履歴の作品名", $(w, "home-history-list").textContent.includes(w.ATOGAKI_WORKS.find((x) => x.id === first).title));
+check("ホームにいいねの作品名", !$(w, "home-liked-list").hidden && $(w, "home-liked-list").querySelectorAll(".home-item").length === 1);
+check("保存ボタンなし", !$(w, "reveal-save") && !$(w, "home-saved"));
+check("結果をコピーなし", !$(w, "sheet-copy") && !w.document.body.textContent.includes("結果をコピー"));
+$(w, "home-history").click();
+check("履歴の棚", visible(w).join() === "library" && $(w, "library-heading").textContent === "読書履歴");
+w.document.querySelector(".library-item").click();
+check("履歴から読み返し", visible(w).join() === "reader" && w.__state.mode === "reread" && w.__state.currentId === first);
+// やめた作品：作者を見て次へは履歴に入り、見ずに次へは入らない
+w = boot();
+$(w, "cover-start").click();
+const a1 = w.__state.currentId;
+$(w, "menu-button").click(); $(w, "sheet-quit").click(); $(w, "quit-skip").click();
+const a2 = w.__state.currentId;
+$(w, "menu-button").click(); $(w, "sheet-quit").click(); $(w, "quit-reveal").click();
+check("見ずに次へは履歴に入らない", !w.__state.history.some((h) => h.id === a1));
+check("作者を見て次へは履歴に入る", w.__state.history[0] && w.__state.history[0].id === a2);
+// 前の版の端末：保存した作品はいいねに、読み終えた作品は履歴に
+const ids = w.ATOGAKI_WORKS.slice(0, 3).map((x) => x.id);
+const old = { shelf: { [ids[0]]: { saved: true, finished: true }, [ids[1]]: { likes: 2, liked: true, finished: true }, [ids[2]]: { dropped: true } }, readCount: 3, bag: [] };
+w = boot({ hitokuchi_cover_seen: "1", hitokuchi_state_v2: JSON.stringify(old) });
+check("旧保存→いいねに含む", $(w, "home-liked").textContent.includes("2本"), $(w, "home-liked").textContent);
+check("旧読了→履歴", $(w, "home-history").textContent.includes("2本"), $(w, "home-history").textContent);
 console.log(`ok ${ok} / fail ${fail}`);

@@ -784,6 +784,15 @@ html, body { overflow: hidden; }
   white-space: pre-wrap; text-align: left; border-radius: 14px;
   max-height: 45dvh; overflow-y: auto; line-height: 1.7; font-size: 12.5px;
   width: calc(100vw - 48px); max-width: 480px;
+  padding-right: 48px; /* ×ボタンの場所 */
+}
+/* 底本・出典の詳細を閉じる×ボタン（2026-12-16） */
+.toast-close {
+  position: absolute; top: 4px; right: 4px;
+  width: 40px; height: 40px; padding: 0;
+  border: 0; background: transparent; color: inherit;
+  font-size: 22px; line-height: 40px; text-align: center; cursor: pointer;
+  touch-action: manipulation;
 }
 
 /* 画面固定（2026-12-14）: body自体を固定し、どの画面もスクロールさせない */

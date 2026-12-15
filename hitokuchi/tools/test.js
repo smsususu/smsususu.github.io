@@ -12,7 +12,7 @@ function boot(store, tweak) {
   w.fetch = (u, o) => { if (o && o.body) w.sent.push(JSON.parse(o.body)); return Promise.resolve({ ok: false, json: async () => ({}) }); };
   w.navigator.clipboard = { writeText: async () => {} };
   w.HTMLElement.prototype.getBoundingClientRect = () => ({ left: 0, top: 0, width: 400, height: 800, right: 400, bottom: 800 });
-  w.eval(scripts[0]); if (tweak) tweak(w.ATOGAKI_WORKS); w.eval(scripts[1] + ";window.__state=state;window.__split=splitIntoPages;");
+  w.eval(scripts[0]); if (tweak) tweak(w.ATOGAKI_WORKS); w.eval(scripts[1] + ";window.__state=state;window.__split=splitIntoPages;window.__toast=showToast;");
   return w;
 }
 const dump = (w) => { const o = {}; for (let i = 0; i < w.localStorage.length; i++) { const k = w.localStorage.key(i); o[k] = w.localStorage.getItem(k); } return o; };
@@ -254,6 +254,21 @@ check("縦書きの指定", /\.page-text \{[^}]*writing-mode: vertical-rl/.test(
   v.__state.bag = [longest.id]; v.document.querySelector("#home-random").click();
   let g = 0; while (!$(v, "reader").hidden && g++ < 300) tap(v);
   check("追加：いちばん長い作品も最後まで読めて題名が出る", $(v, "reader").hidden && $(v, "reveal-title").textContent === longest.title, [longest.title, longest.chars, g]);
+}
+// 15 底本・出典の詳細は×で閉じる（2026-12-16）
+{
+  const v = boot({ hitokuchi_cover_seen: "1" });
+  v.__state.bag = [v.ATOGAKI_WORKS[0].id]; v.document.querySelector("#home-random").click();
+  let g = 0; while (!$(v, "reader").hidden && g++ < 300) tap(v);
+  $(v, "reveal-footer").click();
+  const t = $(v, "toast"), x = $(v, "toast-close");
+  check("出典：詳細に底本と×ボタンが出る", !t.hidden && /底本/.test(t.textContent) && !!x && x.getAttribute("aria-label") === "閉じる", t.textContent.slice(0, 30));
+  x.click();
+  check("出典：×で閉じる・感想画面のまま", t.hidden && visible(v).join() === "reveal", visible(v));
+  $(v, "reveal-footer").click(); $(v, "reveal-next").click();
+  check("出典：次の作品へ進むと詳細は閉じる", t.hidden && visible(v).join() === "reader");
+  v.__toast("シェア文をコピーしました");
+  check("出典：短い知らせには×を付けない", !t.hidden && !$(v, "toast-close") && !t.classList.contains("toast-long"));
 }
 // 10 コメント機能は外した（2026-12-15）
 check("コメントのボタン・一覧・書く画面なし", !$(w, "reveal-comment") && !$(w, "comment-list") && !$(w, "comment-sheet-backdrop") && !w.document.querySelector(".comments"));

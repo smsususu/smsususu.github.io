@@ -175,6 +175,7 @@ function drawNext(){
 // ---- 画面 ----
 const SCREENS=["home","stats","library","reader","reveal"];
 function showScreen(name){
+  if(el.toast&&el.toast.classList.contains("toast-long"))hideToast(); // 画面が変わったら底本・出典の詳細は閉じる
   for(const s of SCREENS)el[s].hidden=s!==name;
   renderProgress(name);
 }
@@ -446,10 +447,20 @@ el["reveal-like"].addEventListener("click",()=>{
 const SHARE_URL="https://smsususu.github.io/hitokuchi/";
 const SHARE_TEXT="タイトルも作者も知らないまま読んで、最後に明かされた。ひとくち文庫";
 let toastTimer=0;
+// 短い知らせは2.4秒で消える。底本・出典の詳細（long）は×ボタンで閉じるまで出しておく（2026-12-16）
+function hideToast(){clearTimeout(toastTimer);el.toast.hidden=true;}
 function showToast(message,long){
-  el.toast.textContent=message;el.toast.hidden=false;
+  el.toast.textContent="";
+  const text=document.createElement("span");text.className="toast-text";text.textContent=message;el.toast.appendChild(text);
   el.toast.classList.toggle("toast-long",!!long);
-  clearTimeout(toastTimer);toastTimer=setTimeout(()=>{el.toast.hidden=true;},long?6000:2400);
+  clearTimeout(toastTimer);
+  if(long){
+    const close=document.createElement("button");close.type="button";close.className="toast-close";close.id="toast-close";
+    close.setAttribute("aria-label","閉じる");close.textContent="×";
+    close.addEventListener("click",(e)=>{e.stopPropagation();hideToast();});
+    el.toast.appendChild(close);
+  }else toastTimer=setTimeout(hideToast,2400);
+  el.toast.hidden=false;
 }
 el["reveal-footer"].addEventListener("click",()=>{
   const full=el["reveal-footer"].dataset.full;

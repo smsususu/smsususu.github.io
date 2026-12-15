@@ -4,14 +4,14 @@ const DIR = process.argv[2];
 const read = (f) => fs.readFileSync(DIR + "/" + f, "utf8");
 const html = read("index.html").replace(/<script src="[^"]+"><\/script>/g, "");
 const scripts = ["data.js", "app.js"].map(read);
-function boot(store) {
+function boot(store, tweak) {
   const dom = new JSDOM(html, { url: "https://example.test/hitokuchi/", runScripts: "outside-only", pretendToBeVisual: true });
   const w = dom.window;
   for (const [k, v] of Object.entries(store || {})) w.localStorage.setItem(k, v);
   w.sent = [];
   w.fetch = (u, o) => { if (o && o.body) w.sent.push(JSON.parse(o.body)); return Promise.resolve({ ok: false, json: async () => ({}) }); };
   w.navigator.clipboard = { writeText: async () => {} };
-  w.eval(scripts[0]); w.eval(scripts[1] + ";window.__state=state;");
+  w.eval(scripts[0]); if (tweak) tweak(w.ATOGAKI_WORKS); w.eval(scripts[1] + ";window.__state=state;");
   return w;
 }
 const dump = (w) => { const o = {}; for (let i = 0; i < w.localStorage.length; i++) { const k = w.localStorage.key(i); o[k] = w.localStorage.getItem(k); } return o; };
@@ -27,12 +27,11 @@ const tap = (w) => $(w, "reader").dispatchEvent(new w.MouseEvent("click", { clie
 let w = boot();
 check("初回もホーム", visible(w).join() === "home" && !$(w, "cover"), visible(w));
 check("初回：ボタンは「読む」", $(w, "home-random").textContent === "読む", $(w, "home-random").textContent);
-check("初回：説明と日付と案内", $(w, "home").textContent.includes("読み終えたときだけ") && $(w, "home-date").textContent.includes("年") && !$(w, "home-help").hidden);
+check("初回：日付あり、説明と案内なし", !$(w, "home").textContent.includes("読み終えたときだけ") && $(w, "home-date").textContent.includes("年") && !$(w, "home-help") && !$(w, "home-lead"));
 check("ホームに棚のボタンなし", !$(w, "home-liked") && !$(w, "home-history") && !$(w, "home-stats"));
 check("縦書きの題字", $(w, "home").querySelector(".home-spine-text").textContent === "ひとくち文庫");
-const q0 = $(w, "home-quote-text").textContent;
-check("今日のひとこと", !$(w, "home-quote").hidden && q0.length >= 10 && w.ATOGAKI_WORKS.some((x) => x.body.includes(q0.replace(/[「」]/g, "").slice(0, 8))), q0);
-check("ひとことに題名・作者を出さない", !w.ATOGAKI_WORKS.some((x) => $(w, "home-quote").textContent.includes(x.title) && x.title.length > 3));
+check("今日のひとことなし", !$(w, "home-quote") && !$(w, "home").textContent.includes("今日のひとこと"));
+check("メニューの一番上が検索欄", $(w, "sheet").firstElementChild === $(w, "sheet-search") && $(w, "search-input").placeholder.includes("作者"));
 check("メニューに棚と足あと", !!$(w, "sheet-liked") && !!$(w, "sheet-history") && !!$(w, "sheet-stats"));
 check("メニューに表紙なし", !$(w, "sheet-cover"));
 $(w, "home-random").click();
@@ -59,8 +58,7 @@ $(w, "reveal-like").click();
 store = dump(w);
 w = boot(store);
 check("読了後もホーム", visible(w).join() === "home");
-check("読了後→読む", $(w, "home-random").textContent === "読む" && $(w, "home-help").hidden, $(w, "home-random").textContent);
-check("初回の説明は消える", $(w, "home-lead").hidden);
+check("読了後→読む", $(w, "home-random").textContent === "読む", $(w, "home-random").textContent);
 $(w, "menu-button").click(); $(w, "sheet-stats").click();
 check("足あと", visible(w).join() === "stats" && $(w, "stats-total").textContent === "1" && $(w, "stats-week").textContent === "1" && $(w, "stats-streak").textContent === "1", [$(w, "stats-total").textContent, $(w, "stats-week").textContent, $(w, "stats-streak").textContent]);
 $(w, "stats-back").click();
@@ -111,11 +109,34 @@ w = boot({ hitokuchi_cover_seen: "1", hitokuchi_state_v2: JSON.stringify(old) })
 check("旧保存→いいねに含む", shelfCount(w, "liked") === 2);
 check("旧読了→履歴", shelfCount(w, "history") === 2);
 check("旧連打→1回に", w.__state.shelf[ids[1]].likes === 1 && w.__state.shelf[ids[1]].likeSent === true, w.__state.shelf[ids[1]]);
-// 今日のひとことから読む：その作品が始まる
+// 検索：作品名でも作者名でも同じ欄で（2026-12-15）
 w = boot({ hitokuchi_cover_seen: "1" });
-const qtext = $(w, "home-quote-text").textContent;
-$(w, "home-quote").click();
-check("ひとこと→その作品", visible(w).join() === "reader" && w.ATOGAKI_WORKS.find((x) => x.id === w.__state.currentId).body.includes(qtext.replace(/[「」]/g, "").slice(0, 8)), [qtext, w.__state.currentId]);
+const search = (q) => { $(w, "menu-button").click(); $(w, "search-input").value = q; $(w, "sheet-search").dispatchEvent(new w.Event("submit", { cancelable: true })); return [...w.document.querySelectorAll("#library-list .library-item")]; };
+const sw = w.ATOGAKI_WORKS.find((x) => x.title.length >= 3);
+let hits = search(sw.title);
+check("検索：作品名", visible(w).join() === "library" && hits.some((b) => b.textContent.includes(sw.title)) && $(w, "library-heading").textContent.includes(sw.title), [sw.title, hits.length]);
+const byAuthor = w.ATOGAKI_WORKS.filter((x) => x.author === sw.author).length;
+hits = search(sw.author);
+check("検索：作者名（同じ欄）", $(w, "library-page-info").textContent.endsWith(" / " + Math.ceil(byAuthor / 6)) && hits.every((b) => b.textContent.includes(sw.author)), [sw.author, byAuthor]);
+hits = search(sw.author.slice(0, 1) + " " + sw.title.slice(0, 2));
+check("検索：空白で区切って両方", hits.some((b) => b.textContent.includes(sw.title)));
+hits = search("ぜったいにないことば");
+check("検索：見つからない", hits.length === 0 && $(w, "library-list").textContent.includes("見つかりませんでした"));
+hits = search(sw.title); const pickTitle = hits[0].querySelector(".library-item-title").textContent;
+w.sent.length = 0; hits[0].click();
+check("検索→その作品を読む", visible(w).join() === "reader" && w.__state.mode === "search" && w.ATOGAKI_WORKS.find((x) => x.id === w.__state.currentId).title === pickTitle, [w.__state.mode, pickTitle]);
+guard = 0; while (!$(w, "reader").hidden && guard++ < 500) tap(w);
+check("検索から読み終える→履歴に入り、ホームへ戻るボタン", visible(w).join() === "reveal" && w.__state.history[0].id === w.__state.currentId && w.__state.readCount === 1 && $(w, "reveal-next").textContent === "ホームに戻る");
+check("検索から読んだ話は記録に送らない", !w.sent.some((e) => e.event && (e.event.type === "show" || e.event.type === "finish")), w.sent.map((e) => e.event && e.event.type));
+// 読み仮名：「｜親字《よみ》」は <ruby> で出し、字数や送る記録には読み仮名を入れない
+w = boot({ hitokuchi_cover_seen: "1" }, (ws) => { const x = ws[0]; x.body = "一人の｜下人《げにん》が、｜羅生門《らしょうもん》の下で雨やみを待っていた。<b>字</b>はそのまま。" + x.body; ws.length = 1; });
+w.sent.length = 0; $(w, "home-random").click();
+const rubies = [...$(w, "page-text").querySelectorAll("ruby")];
+check("読み仮名を ruby で出す", rubies.length === 2 && rubies[0].querySelector("rt").textContent === "げにん" && rubies[0].firstChild.textContent === "下人" && !$(w, "page-text").textContent.includes("｜") && !$(w, "page-text").textContent.includes("《"), rubies.map((r) => r.outerHTML));
+tap(w);
+check("本文はHTMLとして読まない", !$(w, "page-text").querySelector("b") && $(w, "page-text").textContent.includes("<b>字</b>"), $(w, "page-text").textContent.slice(0, 80));
+const showEv = w.sent.find((e) => e.event && e.event.type === "show");
+check("記録の字数は読み仮名を除く", showEv && showEv.event.chars === w.ATOGAKI_WORKS[0].body.replace(/｜([^《]*)《[^》]*》/g, "$1").length, showEv && showEv.event);
 // 8 いいねは押す／外す、回数表示なし、本文へは左タップ（2026-12-15）
 w = boot({ hitokuchi_cover_seen: "1" });
 $(w, "home-random").click();

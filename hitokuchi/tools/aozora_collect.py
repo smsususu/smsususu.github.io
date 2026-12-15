@@ -109,7 +109,25 @@ def gaiji(m):
             return c
     return "\u0000"  # 置き換えられなかった外字の目印（この作品は外す）
 
-def clean(text):
+# ルビ（読み仮名）：青空文庫の原文に付いているものだけを残す。こちらで推測して足すことはしない。
+# 「｜親字《よみ》」はそのまま、「漢字《よみ》」は直前の漢字の並びを親字にして「｜漢字《よみ》」にそろえる。
+KANJI = r"[々〆〇ヶ\u3400-\u9FFF\uF900-\uFAFF\U00020000-\U0002FFFF]"
+def ruby_marks(body):
+    out, i = [], 0
+    for m in re.finditer(r"(｜([^｜《\n]+)|(" + KANJI + r"+))《([^》\n]*)》", body):
+        out.append(body[i:m.start()].replace("｜", ""))
+        base, yomi = (m.group(2) or m.group(3)), m.group(4)
+        out.append(f"｜{base}《{yomi}》" if yomi else base)
+        i = m.end()
+    out.append(body[i:].replace("｜", ""))
+    body = "".join(out)
+    # 親字の見つからない《》は外す（そろえた｜…《…》はそのまま）
+    return re.sub(r"(｜[^《]*《[^》]*》)|《[^》]*》", lambda m: m.group(1) or "", body)
+
+def strip_ruby(body):
+    return re.sub(r"｜([^《]*)《[^》]*》", r"\1", body)
+
+def clean(text, keep_ruby=False):
     text = text.replace("\r\n", "\n").replace("\r", "\n")
     # 本文の前の「記号について」の囲みを外す
     parts = re.split(r"\n-{20,}\n", text)
@@ -121,8 +139,11 @@ def clean(text):
     body, _, tail = body.partition("\n底本：")
     body = re.sub(r"※［＃(.*?)］", gaiji, body)       # 外字
     body = re.sub(r"［＃[^］]*］", "", body)          # そのほかの注記（字下げ・改ページ・傍点など）
-    body = re.sub(r"《[^》]*》", "", body)            # ルビ
-    body = body.replace("｜", "")
+    if keep_ruby:
+        body = ruby_marks(body)                        # ルビは「｜親字《よみ》」の形にそろえて残す
+    else:
+        body = re.sub(r"《[^》]*》", "", body)        # ルビ
+        body = body.replace("｜", "")
     body = re.sub(r"〔([^〕]*)〕", r"\1", body)        # アクセント分解の括り
     lines = [l.rstrip() for l in body.split("\n")]
     # 頭の題名・著者名の行（最初の空行まで）を落とす
@@ -188,6 +209,7 @@ def main():
     ap.add_argument("--authors", default="", help="著者名をカンマ区切り（姓名をつなげて。例 夢野久作）")
     ap.add_argument("--limit", type=int, default=0, help="本文を取る作品数の上限（0は上限なし）")
     ap.add_argument("--wait", type=float, default=1.5)
+    ap.add_argument("--keep-ruby", action="store_true", help="原文のルビ（読み仮名）を｜親字《よみ》の形で残す")
     ap.add_argument("--seed", type=int, default=1, help="--limit のときの選び方（同じ数なら毎回同じ作品）")
     args = ap.parse_args()
     authors = {a.strip() for a in args.authors.split(",") if a.strip()}
@@ -210,10 +232,10 @@ def main():
                 print(f"  取れず {w['aozora_id']} {w['title']}: {e}", file=sys.stderr); skipped += 1; continue
             if not t:
                 skipped += 1; continue
-            body, footer = clean(t)
+            body, footer = clean(t, args.keep_ruby)
             if "\u0000" in body:
                 skipped += 1; continue
-            n = len(re.sub(r"\s", "", body))
+            n = len(re.sub(r"\s", "", strip_ruby(body)))  # 字数は読み仮名を除いて数える
             if not (args.min <= n <= args.max):
                 continue
             w.update({"chars": n, "body": body, "footer": footer})

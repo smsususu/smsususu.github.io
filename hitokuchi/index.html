@@ -20,7 +20,7 @@
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://smsususu.github.io/hitokuchi/ogp.png">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="style.css?v=20261215-2340">
+<link rel="stylesheet" href="style.css?v=20261216-0000">
 </head>
 <body>
 <div id="app">
@@ -30,18 +30,12 @@
   </button>
 
   <!-- ホーム（表紙と一つにした。初めての人も2回目以降もここから。2026-12-15）
-       色は白と黒だけ。題字は縦書きで背表紙のように。いいね・履歴・足あとはメニューから -->
+       色は白と黒だけ。題字は縦書きで背表紙のように。いいね・履歴・足あとはメニューから
+       初めての人向けの説明と今日のひとことは外した（本人の判断 2026-12-15） -->
   <section id="home" class="screen" hidden>
     <p id="home-date" class="cover-date"></p>
     <h1 class="home-spine" aria-label="ひとくち文庫"><span class="home-spine-text">ひとくち文庫</span></h1>
-    <p id="home-lead" class="home-lead" hidden>タイトルも作者も伏せた掌編が、ランダムに。<br>読み終えたときだけ、明かされます。</p>
-    <button id="home-quote" type="button" class="home-quote" aria-describedby="home-quote-label">
-      <span id="home-quote-label" class="home-quote-label">今日のひとこと</span>
-      <span id="home-quote-text" class="home-quote-text"></span>
-      <span class="home-quote-more">この話を読む</span>
-    </button>
     <button id="home-random" type="button" class="primary-button">読む</button>
-    <p id="home-help" class="home-help" hidden>右タップで進む・左端タップで戻る</p>
   </section>
 
   <section id="stats" class="screen" hidden>
@@ -112,6 +106,10 @@
 
   <div id="sheet-backdrop" hidden>
     <div id="sheet" role="dialog" aria-modal="true" aria-label="メニュー">
+      <form id="sheet-search" class="sheet-search" role="search">
+        <input id="search-input" type="search" placeholder="作品名・作者名でさがす" aria-label="作品名・作者名でさがす" enterkeyhint="search" autocomplete="off">
+        <button id="search-go" type="submit" class="search-go">さがす</button>
+      </form>
       <button type="button" class="sheet-button" id="sheet-home">ホーム</button>
       <button type="button" class="sheet-button" id="sheet-liked">いいねした話</button>
       <button type="button" class="sheet-button" id="sheet-history">読書履歴</button>
@@ -178,7 +176,7 @@
   </div>
 </div>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
-<script src="data.js?v=20261215-2340"></script>
-<script src="app.js?v=20261215-2340"></script>
+<script src="data.js?v=20261216-0000"></script>
+<script src="app.js?v=20261216-0000"></script>
 </body>
 </html>

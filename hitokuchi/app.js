@@ -23,11 +23,11 @@ const state = {
   shownAt: 0,
 };
 const el = {};
-["progress","menu-button","home","home-date","home-lead","home-help","home-random","home-quote","home-quote-text","stats","stats-total","stats-week","stats-streak","stats-back",
+["progress","menu-button","home","home-date","home-random","stats","stats-total","stats-week","stats-streak","stats-back",
  "library","library-heading","library-list","library-prev","library-page-info","library-next","library-back","reader","reader-head","page-text","page-indicator",
  "reveal","reveal-count","reveal-title","reveal-author","reveal-ai-label","reveal-footer","reveal-comment","reveal-comment-count","reveal-like","reveal-like-count","reveal-share","reveal-next","toast",
  "comment-list","comment-all","comment-sheet-list","comment-sheet-backdrop","comment-sheet","comment-sheet-head","comment-view-list","comment-compose","comment-write","comment-sheet-avatar","comment-name","comment-input","comment-count","comment-cancel","comment-close","comment-post",
- "sheet-backdrop","sheet-home","sheet-liked","sheet-history","sheet-stats","sheet-quit","sheet-close",
+ "sheet-backdrop","sheet-search","search-input","sheet-home","sheet-liked","sheet-history","sheet-stats","sheet-quit","sheet-close",
  "quit-backdrop","quit-reveal","quit-skip","quit-cancel"].forEach((id)=>{el[id]=document.getElementById(id);});
 
 // ---- ページ分割（既存ロジック再利用） ----
@@ -41,10 +41,24 @@ function getProbe(){
   if(!probe){probe=document.createElement("div");probe.id="page-probe";probe.className="page-text";probe.setAttribute("aria-hidden","true");document.getElementById("app").appendChild(probe);}
   return probe;
 }
+// 読み仮名：本文の「｜親字《よみ》」を <ruby> にして置く（文字はすべて textContent で入れ、HTMLとしては読まない）
+const RUBY_RE=/｜([^《]*)《([^》]*)》/g;
+function plainText(s){return String(s).replace(RUBY_RE,"$1");}
+function fillText(node,str){
+  node.textContent="";
+  let i=0;
+  for(const m of String(str).matchAll(RUBY_RE)){
+    if(m.index>i)node.appendChild(document.createTextNode(str.slice(i,m.index)));
+    const r=document.createElement("ruby");r.appendChild(document.createTextNode(m[1]));
+    const rt=document.createElement("rt");rt.textContent=m[2];r.appendChild(rt);
+    node.appendChild(r);i=m.index+m[0].length;
+  }
+  if(i<str.length)node.appendChild(document.createTextNode(str.slice(i)));
+}
 function splitIntoPages(body){
   const sentences=body.match(/[^。！？]+[。！？]+[」』）)]*|[^。！？]+$/g)||[body];
   const probe=getProbe(), limit=textLimit();
-  const fits=(t)=>{probe.textContent=t.replace(/^\n+/,"").replace(/\n+$/,"");return probe.offsetHeight<=limit;};
+  const fits=(t)=>{fillText(probe,t.replace(/^\n+/,"").replace(/\n+$/,""));return probe.offsetHeight<=limit;};
   const pages=[];let current="";
   for(const s of sentences){
     if(current&&!fits(current+s)){pages.push(current);current=s;}else current+=s;
@@ -152,7 +166,7 @@ function startWork(id,page,mode){
   state.page=Math.min(page||0,state.pages.length-1);
   if(state.mode==="random"&&state.shownId!==id){
     state.shownId=id;state.shownAt=Date.now();
-    logEvent("show",{work:id,chars:BY_ID.get(id).body.length,resumed:state.page>0});
+    logEvent("show",{work:id,chars:plainText(BY_ID.get(id).body).length,resumed:state.page>0});
   }
   saveState();renderPage();showScreen("reader");
 }
@@ -169,7 +183,7 @@ function renderPage(){
   const work=currentWork(),isLast=state.page===state.pages.length-1;
   el["reader-head"].hidden=GROUP!=="b";
   el["reader-head"].textContent=GROUP==="b"?`${work.title}　${work.author}${work.ai?"　AI":""}`:"";
-  el["page-text"].textContent=state.pages[state.page];
+  fillText(el["page-text"],state.pages[state.page]);
   if(isLast){const m=document.createElement("span");m.className="end-mark";m.textContent="—了—";el["page-text"].appendChild(m);}
   el["page-indicator"].textContent=state.pages.length>1?`${state.page+1} / ${state.pages.length}`:"";
   renderProgress("reader");
@@ -177,6 +191,7 @@ function renderPage(){
 function nextPage(){
   if(state.page<state.pages.length-1){state.page++;saveState();renderPage();}
   else if(state.mode==="reread")showReveal();
+  else if(state.mode==="search")finishChosen();
   else finishWork();
 }
 function prevPage(){if(state.page>0){state.page--;saveState();renderPage();}}
@@ -225,6 +240,14 @@ function finishWork(){
   logEvent("finish",{work:state.currentId,secs:secsSinceShown()});
   saveState();showReveal();
 }
+// 検索から選んで読んだ話：履歴と本数には入れるが、題名を伏せた読み方ではないので記録（スプレッドシート）には送らない
+function finishChosen(){
+  const s=ensureShelf(state.currentId);
+  addHistory(state.currentId);
+  if(!s.finished&&!s.dropped){state.readCount++;addRead();}
+  s.finished=true;s.dropped=false;
+  saveState();showReveal();
+}
 function dropWork(kind){
   const s=ensureShelf(state.currentId);
   if(!s.finished&&!s.dropped){state.readCount++;addRead();}
@@ -243,7 +266,7 @@ function showReveal(){
   el["reveal-footer"].textContent="底本・出典";
   el["reveal-footer"].dataset.full=work.footer||"";
   el["reveal-footer"].hidden=!footer;
-  el["reveal-next"].textContent=state.mode==="reread"?"ホームに戻る":"次の作品へ";
+  el["reveal-next"].textContent=(state.mode==="reread"||state.mode==="search")?"ホームに戻る":"次の作品へ";
   resetRevealCounts(work.id);
   renderRevealActions();
   fetchCounts(work.id);
@@ -286,7 +309,7 @@ async function fetchCounts(workId){
 // いいねの送信：1作品につき1端末1回だけ「like」(n=1)を送る。外したときは「unlike」を記録として送る。
 // 受け取り口の集計は like の n を足す前提なので、外しても総数は減らない（付け直しても増えない）。
 function goNext(){
-  if(state.mode==="reread"){showHome();return;}
+  if(state.mode==="reread"||state.mode==="search"){showHome();return;}
   state.shownId=null;
   startWork(drawNext(),0);
 }
@@ -294,48 +317,35 @@ function goNext(){
 // いいねした話：いいねした作品（前の版で「保存」した作品もここに含める）
 function likedWorks(){return WORKS.filter((w)=>{const s=state.shelf[w.id];return s&&(s.likes>0||s.liked||s.saved);});}
 function historyWorks(){return state.history.map((h)=>BY_ID.get(h.id)).filter(Boolean);}
-function listWorks(kind){return kind==="history"?historyWorks():likedWorks();}
+// 検索：作品名と作者名を同じ欄で。全角半角・カタカナひらがな・空白の違いは気にしない
+let searchQuery="";
+function normalizeForSearch(t){
+  return String(t||"").normalize("NFKC").toLowerCase().replace(/[\s　・]/g,"")
+    .replace(/[\u30a1-\u30f6]/g,(c)=>String.fromCharCode(c.charCodeAt(0)-0x60));
+}
+function searchWorks(q){
+  const words=String(q||"").split(/[\s　]+/).map(normalizeForSearch).filter(Boolean);
+  if(!words.length)return [];
+  return WORKS.filter((w)=>{const hay=normalizeForSearch(w.title)+" "+normalizeForSearch(w.author);return words.every((x)=>hay.includes(x));});
+}
+function listWorks(kind){return kind==="search"?searchWorks(searchQuery):kind==="history"?historyWorks():likedWorks();}
 function makeWorkItem(work){
   const item=document.createElement("button");item.type="button";item.className="library-item";
   const t=document.createElement("span");t.className="library-item-title";t.textContent=work.title;
   const a=document.createElement("span");a.className="library-item-author";a.textContent=work.author+(work.ai?"　AI":"");
   item.append(t,a);
-  item.addEventListener("click",()=>startWork(work.id,0,"reread"));
+  item.addEventListener("click",()=>{
+    const sh=ensureShelf(work.id);
+    // 検索で見つけた話は、まだ読んでいなければ「検索から」として読む（読み終えると履歴に入る）
+    const mode=(libraryKind==="search"&&!sh.finished&&!sh.dropped)?"search":"reread";
+    if(mode==="search")state.bag=state.bag.filter((id)=>id!==work.id);
+    startWork(work.id,0,mode);
+  });
   return item;
 }
-// 今日のひとこと：日付で作品を1本決め、その本文から一文だけ出す（題名・作者は伏せる。2026-12-15）
-function dayHash(str){let h=2166136261;for(const c of str){h^=c.codePointAt(0);h=Math.imul(h,16777619);}return h>>>0;}
-function todayQuote(now){
-  const key=localDate(now||Date.now()), h=dayHash(key);
-  for(let k=0;k<WORKS.length;k++){
-    const work=WORKS[(h+k*7919)%WORKS.length];
-    const sentences=(work.body.match(/[^。！？\n]+[。！？]+[」』）)]*/g)||[])
-      .map((t)=>t.trim()).filter((t)=>t.length>=14&&t.length<=50&&!/[（(《［]/.test(t)&&!/^([」』）)と、]|が、|――)/.test(t));
-    if(!sentences.length)continue;
-    let text=sentences[dayHash(key+work.id)%sentences.length];
-    // かぎかっこの片方だけが残らないようにする
-    if((text.match(/「/g)||[]).length!==(text.match(/」/g)||[]).length)text=text.replace(/[「」]/g,"");
-    return {id:work.id,text};
-  }
-  return null;
-}
-function readQuoteWork(){
-  const q=todayQuote();if(!q)return;
-  state.bag=state.bag.filter((id)=>id!==q.id);
-  const s=ensureShelf(q.id);
-  if(state.currentId===q.id&&hasInProgress())startWork(q.id,state.page);
-  else startWork(q.id,0,(s.finished||s.dropped)?"reread":"random");
-}
 function showHome(){
-  const q=todayQuote();
-  el["home-quote"].hidden=!q;
-  if(q)el["home-quote-text"].textContent=q.text;
   const now=new Date(),wd=["日","月","火","水","木","金","土"];
   el["home-date"].textContent=`${now.getFullYear()}年${now.getMonth()+1}月${now.getDate()}日（${wd[now.getDay()]}）`;
-  // 読み方の案内は、まだ1本も読み始めていない人にだけ出す
-  const firstTime=!(state.readCount||hasInProgress()||state.history.length);
-  el["home-help"].hidden=!firstTime;
-  el["home-lead"].hidden=!firstTime; // 説明文も初めての人にだけ
   // 読みかけがあれば、その続きから開くことをボタンで示す
   el["home-random"].textContent=hasInProgress()?"続きを読む":"読む";
   showScreen("home");
@@ -349,13 +359,13 @@ function showLibrary(kind){
 }
 function renderLibrary(){
   const kind=libraryKind;
-  el["library-heading"].textContent=kind==="history"?"読書履歴":"いいねした話";
+  el["library-heading"].textContent=kind==="search"?`「${searchQuery}」の検索結果`:kind==="history"?"読書履歴":"いいねした話";
   el["library-list"].innerHTML="";
   const items=listWorks(kind);
   const pages=Math.max(1,Math.ceil(items.length/LIBRARY_PAGE_SIZE));
   libraryPage=Math.min(Math.max(libraryPage,0),pages-1);
   if(!items.length){
-    const p=document.createElement("p");p.className="library-empty";p.textContent="まだありません";
+    const p=document.createElement("p");p.className="library-empty";p.textContent=kind==="search"?"見つかりませんでした":"まだありません";
     el["library-list"].appendChild(p);
   }
   for(const work of items.slice(libraryPage*LIBRARY_PAGE_SIZE,(libraryPage+1)*LIBRARY_PAGE_SIZE)){
@@ -425,7 +435,6 @@ el.reveal.addEventListener("click",(e)=>{
 });
 el["reveal-next"].addEventListener("click",goNext);
 el["home-random"].addEventListener("click",startRandom);
-el["home-quote"].addEventListener("click",readQuoteWork);
 el["stats-back"].addEventListener("click",showHome);
 el["library-back"].addEventListener("click",showHome);
 // メニュー
@@ -437,6 +446,11 @@ el["sheet-close"].addEventListener("click",closeMenu);
 el["sheet-backdrop"].addEventListener("click",(e)=>{if(e.target===el["sheet-backdrop"])closeMenu();});
 document.addEventListener("keydown",(e)=>{if(e.key==="Escape"&&!el["sheet-backdrop"].hidden)closeMenu();});
 el["sheet-home"].addEventListener("click",()=>{closeMenu();showHome();});
+el["sheet-search"].addEventListener("submit",(e)=>{
+  e.preventDefault();
+  const q=el["search-input"].value.trim();if(!q)return;
+  searchQuery=q;el["search-input"].blur();closeMenu();showLibrary("search");
+});
 el["sheet-liked"].addEventListener("click",()=>{closeMenu();showLibrary("liked");});
 el["sheet-history"].addEventListener("click",()=>{closeMenu();showLibrary("history");});
 el["sheet-stats"].addEventListener("click",()=>{closeMenu();showStats();});

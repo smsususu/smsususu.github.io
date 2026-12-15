@@ -162,32 +162,9 @@ clickAt(300);
 check("右タップでは戻らない", visible(w).join() === "reveal");
 clickAt(30);
 check("左タップで本文へ", visible(w).join() === "reader" && $(w, "progress").children.length > 0);
-// コメント一覧は非同期で描くので少し待ってから確かめる
-setTimeout(() => {
-  check("感想0件の文言", $(wReveal, "comment-list").textContent.includes("最初の感想を書いてみませんか"), $(wReveal, "comment-list").textContent);
-  // 9 感想は全画面の一覧→「感想を書く」→書く画面→投稿で一覧へ（2026-12-15）
-  const c = wReveal, cw = c.__state.currentId;
-  $(c, "reveal-comment").click();
-  check("コメント→一覧画面", !$(c, "comment-sheet-backdrop").hidden && !$(c, "comment-view-list").hidden && $(c, "comment-compose").hidden);
-  $(c, "comment-write").click();
-  check("感想を書く→書く画面", $(c, "comment-view-list").hidden && !$(c, "comment-compose").hidden);
-  check("空では投稿できない", $(c, "comment-post").disabled && $(c, "comment-count").textContent === "投稿できる文字数 0 / 140", $(c, "comment-count").textContent);
-  $(c, "comment-input").value = "よかった";
-  $(c, "comment-input").dispatchEvent(new c.Event("input"));
-  check("入力で投稿できる", !$(c, "comment-post").disabled && $(c, "comment-count").textContent.includes("4 / 140"));
-  $(c, "comment-cancel").click();
-  check("×で一覧に戻り下書きは残る", !$(c, "comment-view-list").hidden && $(c, "comment-input").value === "よかった");
-  $(c, "comment-write").click();
-  $(c, "comment-post").click();
-  setTimeout(() => {
-    check("投稿後は一覧に戻る", !$(c, "comment-view-list").hidden && $(c, "comment-compose").hidden && $(c, "comment-input").value === "");
-    check("感想を受け取り口へ送る", sent.some((b) => b.kind === "comment" && b.text === "よかった" && b.work === cw), sent.map((b) => b.kind));
-    $(c, "comment-close").click();
-    check("×で閉じる", $(c, "comment-sheet-backdrop").hidden);
-    console.log(`ok ${ok} / fail ${fail}`);
-    if (fail) process.exitCode = 1;
-  }, 150);
-  return;
-  console.log(`ok ${ok} / fail ${fail}`);
-  if (fail) process.exitCode = 1;
-}, 100);
+// 10 コメント機能は外した（2026-12-15）
+check("コメントのボタン・一覧・書く画面なし", !$(w, "reveal-comment") && !$(w, "comment-list") && !$(w, "comment-sheet-backdrop") && !w.document.querySelector(".comments"));
+check("いいねは残る", !!$(w, "reveal-like") && !!$(w, "reveal-like-count"));
+check("感想を送らない", !sent.some((b) => b.kind === "comment"));
+console.log(`ok ${ok} / fail ${fail}`);
+if (fail) process.exitCode = 1;

@@ -25,8 +25,7 @@ const state = {
 const el = {};
 ["progress","menu-button","home","home-date","home-random","stats","stats-total","stats-week","stats-streak","stats-back",
  "library","library-heading","library-list","library-prev","library-page-info","library-next","library-back","reader","reader-head","page-text","page-indicator",
- "reveal","reveal-count","reveal-title","reveal-author","reveal-ai-label","reveal-footer","reveal-comment","reveal-comment-count","reveal-like","reveal-like-count","reveal-share","reveal-next","toast",
- "comment-list","comment-all","comment-sheet-list","comment-sheet-backdrop","comment-sheet","comment-sheet-head","comment-view-list","comment-compose","comment-write","comment-sheet-avatar","comment-name","comment-input","comment-count","comment-cancel","comment-close","comment-post",
+ "reveal","reveal-count","reveal-title","reveal-author","reveal-ai-label","reveal-footer","reveal-like","reveal-like-count","reveal-share","reveal-next","toast",
  "sheet-backdrop","sheet-search","search-input","sheet-home","sheet-liked","sheet-history","sheet-stats","sheet-quit","sheet-close",
  "quit-backdrop","quit-reveal","quit-skip","quit-cancel"].forEach((id)=>{el[id]=document.getElementById(id);});
 
@@ -81,7 +80,7 @@ function resolveGroup(){
   return group||"a";
 }
 const GROUP="a"; // 全員後出し（2026-12-14決定。検証の群分けは廃止）
-// 受け取り口（Apps Scriptウェブアプリ）。コメント共有と読書ログ自動送信に使う。
+// 受け取り口（Apps Scriptウェブアプリ）。読書ログの自動送信といいねの集計に使う（感想は2026-12-15に廃止）。
 // 空文字にすると端末内保存のみに戻る。
 const COMMENT_ENDPOINT="https://script.google.com/macros/s/AKfycbxCQtwRFoDiUKUogteM1LF_RGU6UJhthAm9LQ23I9x3kKY_6KD3cJPL5-IiJS9ScMI/exec";
 function getUid(){
@@ -93,7 +92,7 @@ function getUid(){
 }
 function localDate(ts){const d=new Date(ts);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;}
 function loadLog(){try{return JSON.parse(localStorage.getItem(LOG_KEY)||"[]");}catch(e){return[];}}
-const LOG_SEND_TYPES=new Set(["open","show","finish","drop","like","unlike","relike","comment","share"]);
+const LOG_SEND_TYPES=new Set(["open","show","finish","drop","like","unlike","relike","share"]);
 function logEvent(type,data){
   const event=Object.assign({t:Date.now(),type},data||{});
   try{const ev=loadLog();ev.push(event);localStorage.setItem(LOG_KEY,JSON.stringify(ev.slice(-LOG_MAX)));}catch(e){}
@@ -270,17 +269,15 @@ function showReveal(){
   resetRevealCounts(work.id);
   renderRevealActions();
   fetchCounts(work.id);
-  renderComments(work.id);
   showScreen("reveal");
 }
-// ---- いいね（1回押す／もう一度押すと外れる）・コメント数・集計表示 ----
+// ---- いいね（1回押す／もう一度押すと外れる）・集計表示 ----
 // 集計API（受け取り口v3）から取った総数と、取得時点の自分の分。
 // 表示 = 総数 + （自分の現在の分 - 取得時点の自分の分）で、自分の操作を即時反映し二重計上を避ける。
 let countsBase=null; // {workId, likes, ownLikes}
 function resetRevealCounts(workId){
   const s=ensureShelf(workId);
   countsBase={workId,likes:null,ownLikes:s.likes};
-  el["reveal-comment-count"].textContent="—";
 }
 function formatCount(n){return n===null||n===undefined?"—":n.toLocaleString("ja-JP");}
 function renderRevealActions(){
@@ -427,9 +424,9 @@ el["reveal-share"].addEventListener("click",async()=>{
   const opened=window.open(intent,"_blank","noopener");
   if(!opened)copyShareText(); // ポップアップが開けない環境ではコピーに倒す
 });
-// 感想画面の左側（本文と同じく左18%）をタップすると本文の最後のページに戻る。ボタンやコメント欄の上は除く（2026-12-15）
+// 感想画面の左側（本文と同じく左18%）をタップすると本文の最後のページに戻る。ボタンの上は除く（2026-12-15）
 el.reveal.addEventListener("click",(e)=>{
-  if(e.target.closest("button,a,input,textarea,.comments"))return;
+  if(e.target.closest("button,a,input,textarea"))return;
   const rect=el.reveal.getBoundingClientRect();
   if(e.clientX-rect.left<rect.width*0.18){renderPage();showScreen("reader");}
 });
@@ -487,179 +484,8 @@ document.getElementById("dark-toggle").addEventListener("click",()=>{
 });
 try{applyFontSize(localStorage.getItem("atogaki_fontsize")||"medium");applyTheme(localStorage.getItem("atogaki_theme")||"light");}
 catch(e){applyFontSize("medium");applyTheme("light");}
-// コメント（開示画面のみ）。受け取り口（receiver_v2.gs.txt）と合わせた実仕様:
-//   取得: GET {COMMENT_ENDPOINT}?work={workId} -> JSON配列 [{name, text, at}]（atはミリ秒epoch）
-//   送信: POST {COMMENT_ENDPOINT}  body=JSON {kind:"comment", work, name, text, uid}
-//         （mode:"no-cors"、Content-Typeはtext/plainでプリフライト回避）
-//   未設定・取得失敗時は従来の端末内保存（localStorage）にフォールバックする。
-//   共有モードでは他人のコメントを消せないため削除ボタンは出さない（自分の投稿もサーバー側では消えない）。
-function loadComments(){try{return JSON.parse(localStorage.getItem("atogaki_comments")||"{}");}catch(e){return{};}}
-function saveLocalComment(workId,name,text){
-  const all=loadComments();if(!all[workId])all[workId]=[];
-  all[workId].push({name,text,at:Date.now()});
-  try{localStorage.setItem("atogaki_comments",JSON.stringify(all));}catch(e){}
-}
-let currentComments={workId:null,list:[],shared:false};
-// 投稿日時（受け取り口や端末内の形が違っても、読めるものだけ出す）
-function commentDate(c){
-  const v=c&&(c.at??c.t??c.time??c.date??c.timestamp);
-  if(v===undefined||v===null||v==="")return "";
-  const d=new Date(typeof v==="string"&&/^\d+$/.test(v)?Number(v):v);
-  if(isNaN(d.getTime()))return "";
-  return `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日 ${d.getHours()}:${String(d.getMinutes()).padStart(2,"0")}`;
-}
-function buildCommentItem(workId,c,index,shared,compact){
-  const item=document.createElement("div");item.className="comment-item";
-  const avatar=document.createElement("span");avatar.className="comment-avatar";avatar.setAttribute("aria-hidden","true");
-  avatar.textContent=(c.name||"読").trim().charAt(0)||"読";
-  const main=document.createElement("div");main.className="comment-main";
-  const head=document.createElement("p");head.className="comment-head";head.textContent=c.name||"読者";
-  const when=commentDate(c);
-  if(!compact&&when){const d=document.createElement("span");d.className="comment-date";d.textContent=when;head.appendChild(d);}
-  const body=document.createElement("p");body.className="comment-body";body.textContent=c.text||"";
-  main.append(head,body);
-  item.append(avatar,main);
-  if(!shared&&!compact){
-    const del=document.createElement("button");
-    del.type="button";del.className="comment-delete";del.textContent="削除";
-    del.addEventListener("click",()=>{
-      const all=loadComments();all[workId].splice(index,1);
-      try{localStorage.setItem("atogaki_comments",JSON.stringify(all));}catch(e){}
-      renderComments(workId);
-    });
-    main.appendChild(del);
-  }
-  return item;
-}
-function renderCommentList(workId,list,shared){
-  currentComments={workId,list,shared};
-  if(state.currentId===workId)el["reveal-comment-count"].textContent=formatCount(list.length);
-  // 開示画面は最新2件のプレビューだけ（1画面に収める）
-  const preview=el["comment-list"];preview.innerHTML="";
-  if(!list.length){
-    const p=document.createElement("p");p.className="comment-empty";p.textContent="最初の感想を書いてみませんか";
-    preview.appendChild(p);
-  }else{
-    list.slice(-2).reverse().forEach((c,i)=>{
-      preview.appendChild(buildCommentItem(workId,c,list.length-1-i,shared,true));
-    });
-  }
-  const allBtn=el["comment-all"];
-  allBtn.hidden=list.length<=2;
-  allBtn.textContent=`感想をすべて見る（${list.length}件）`;
-  // 一覧画面は全件を新しい順に（一覧だけスクロール可）
-  const sheetList=el["comment-sheet-list"];sheetList.innerHTML="";
-  if(!list.length){
-    const p=document.createElement("p");p.className="comment-empty";p.textContent="最初の感想を書いてみませんか";
-    sheetList.appendChild(p);
-  }else{
-    for(let index=list.length-1;index>=0;index--)sheetList.appendChild(buildCommentItem(workId,list[index],index,shared,false));
-  }
-}
-async function renderComments(workId){
-  if(COMMENT_ENDPOINT){
-    try{
-      const res=await fetch(COMMENT_ENDPOINT+"?work="+encodeURIComponent(workId));
-      if(!res.ok)throw new Error(res.status);
-      const list=await res.json();
-      if(!Array.isArray(list))throw new Error("bad format");
-      if(state.currentId===workId)renderCommentList(workId,list,true);
-      return;
-    }catch(e){/* フォールバックへ */}
-  }
-  renderCommentList(workId,loadComments()[workId]||[],false);
-}
-// コメント投稿はYouTube方式: 開示画面のコメント円ボタンをタップすると
-// 下からシートが開き、そこで入力して投稿する。送信仕様は従来どおり。
-let commentDraftWorkId=null; // 下書きがどの作品のものか（作品が変わったら破棄）
-let commentPosting=false;
-function updateCommentAvatar(){
-  const initial=el["comment-name"].value.trim().charAt(0)||"読";
-  el["comment-sheet-avatar"].textContent=initial;
-}
-function updateCommentCount(){
-  const len=el["comment-input"].value.length;
-  el["comment-count"].textContent=`投稿できる文字数 ${len} / 140`;
-  el["comment-post"].disabled=commentPosting||!el["comment-input"].value.trim();
-}
-// キーボード表示時もシートが隠れないよう、見えている範囲（visualViewport）に合わせる
-function fitCommentSheet(){
-  const vv=window.visualViewport, backdrop=el["comment-sheet-backdrop"];
-  if(!vv||backdrop.hidden)return;
-  backdrop.style.height=vv.height+"px";
-  backdrop.style.top=vv.offsetTop+"px";
-}
-let commentSheetOpener=null;
-// 感想は全画面の一覧から。下の「感想を書く」で書く画面へ、×か投稿で一覧へ戻る（2026-12-15）
-function showCommentView(view){
-  const compose=view==="compose";
-  el["comment-view-list"].hidden=compose;
-  el["comment-compose"].hidden=!compose;
-  if(compose){updateCommentAvatar();updateCommentCount();el["comment-input"].focus();}
-  else el["comment-sheet-list"].scrollTop=0;
-}
-function openCommentSheet(view){
-  commentSheetOpener=document.activeElement;
-  if(commentDraftWorkId!==state.currentId){
-    el["comment-input"].value="";commentDraftWorkId=state.currentId;
-  }
-  el["comment-sheet-backdrop"].hidden=false;
-  fitCommentSheet();
-  showCommentView(view||"list");
-}
-function closeCommentSheet(){
-  el["comment-sheet-backdrop"].hidden=true;
-  el["comment-sheet-backdrop"].style.height="";
-  el["comment-sheet-backdrop"].style.top="";
-  (commentSheetOpener||el["reveal-comment"]).focus();
-}
-el["reveal-comment"].addEventListener("click",()=>openCommentSheet("list"));
-el["comment-all"].addEventListener("click",()=>openCommentSheet("list"));
-el["comment-write"].addEventListener("click",()=>showCommentView("compose"));
-el["comment-close"].addEventListener("click",closeCommentSheet);
-el["comment-cancel"].addEventListener("click",()=>showCommentView("list")); // 下書きは残す
-document.addEventListener("keydown",(e)=>{
-  if(e.key!=="Escape"||el["comment-sheet-backdrop"].hidden)return;
-  if(!el["comment-compose"].hidden)showCommentView("list");else closeCommentSheet();
-});
-if(window.visualViewport){
-  window.visualViewport.addEventListener("resize",fitCommentSheet);
-  window.visualViewport.addEventListener("scroll",fitCommentSheet);
-}
-el["comment-name"].addEventListener("input",updateCommentAvatar);
-el["comment-input"].addEventListener("input",updateCommentCount);
-el["comment-post"].addEventListener("click",async()=>{
-  const text=el["comment-input"].value.trim();if(!text||commentPosting)return;
-  const name=el["comment-name"].value.trim()||"読者";
-  const workId=state.currentId;
-  commentPosting=true;updateCommentCount();
-  try{localStorage.setItem("atogaki_comment_name",name);}catch(e){}
-  let shared=false;
-  if(COMMENT_ENDPOINT){
-    try{
-      await fetch(COMMENT_ENDPOINT,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain"},body:JSON.stringify({kind:"comment",work:workId,name,text,uid:getUid()})});
-      shared=true;
-    }catch(e){/* フォールバックへ */}
-  }
-  logEvent("comment",{work:workId});
-  el["comment-input"].value="";commentDraftWorkId=null;
-  commentPosting=false;updateCommentAvatar();updateCommentCount();
-  showToast("投稿しました");
-  showCommentView("list");
-  if(shared){
-    // no-corsでは成否が分からないため、少し待って再取得する（シートは開いたまま一覧を更新）
-    setTimeout(async()=>{
-      await renderComments(workId);
-      el["comment-sheet-list"].scrollTop=0;
-    },800);
-  }else{
-    saveLocalComment(workId,name,text);
-    renderComments(workId);
-    el["comment-sheet-list"].scrollTop=0;
-  }
-});
-try{el["comment-name"].value=localStorage.getItem("atogaki_comment_name")||"";}catch(e){}
-updateCommentAvatar();updateCommentCount();
+// コメント（感想）機能は本人の判断で外した（2026-12-15）。
+// スプレッドシートに届いている過去の感想はそのまま残る。受け取り口（COMMENT_ENDPOINT）は読書の記録といいねの集計に引き続き使う。
 // 初期表示
 loadState();
 logEvent("open",{date:localDate(Date.now()),group:GROUP});

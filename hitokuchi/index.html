@@ -20,7 +20,7 @@
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://smsususu.github.io/hitokuchi/ogp.png">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="style.css?v=20261216-0000">
+<link rel="stylesheet" href="style.css?v=20261216-0010">
 </head>
 <body>
 <div id="app">
@@ -74,16 +74,9 @@
       <p id="reveal-ai-label" class="ai-label" hidden>AI</p>
     </div>
     <button id="reveal-footer" type="button" class="reveal-footer" aria-label="底本・出典の全文を見る"></button>
-    <!-- ジャンプ＋風アクション: 中央に大きな円形いいね（最大10回連打）、左右に小さい円形ボタン -->
+    <!-- いいね（押す／外す）。コメント機能は本人の判断で外した（2026-12-15） -->
     <p class="reveal-call">面白かったら、いいねを押してね！</p>
     <div class="jump-actions">
-      <div class="jump-col">
-        <button id="reveal-comment" type="button" class="jump-circle jump-circle-small" aria-haspopup="dialog" aria-controls="comment-sheet" aria-label="感想を書く">
-          <span class="jump-circle-label">コメントは<br>ここから！</span>
-          <svg class="jump-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 3h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4v-4H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M7 8h10M7 12h6"/></svg>
-        </button>
-        <p id="reveal-comment-count" class="jump-count">—</p>
-      </div>
       <div class="jump-col">
         <button id="reveal-like" type="button" class="jump-circle jump-circle-large" aria-label="いいね" aria-pressed="false">
           <svg class="jump-icon jump-icon-thumb" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 21h4V9H2v12zM23 10c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"/></svg>
@@ -97,11 +90,6 @@
       <span>この話をシェアする</span>
     </button>
     <button id="reveal-next" type="button" class="primary-button"></button>
-    <div class="comments">
-      <h3 class="comments-heading">感想</h3>
-      <div id="comment-list" class="comment-list"></div>
-      <button id="comment-all" type="button" class="comment-all" aria-haspopup="dialog" aria-controls="comment-sheet" hidden></button>
-    </div>
   </section>
 
   <div id="sheet-backdrop" hidden>
@@ -133,39 +121,6 @@
     </div>
   </div>
 
-  <div id="comment-sheet-backdrop" hidden>
-    <div id="comment-sheet" role="dialog" aria-modal="true" aria-labelledby="comment-sheet-title">
-      <!-- 一覧（全画面）。下の「感想を書く」を押すと書く画面に切り替わる（2026-12-15） -->
-      <div id="comment-view-list" class="comment-view">
-        <div class="comment-sheet-head" id="comment-sheet-head">
-          <button id="comment-close" type="button" class="comment-head-x" aria-label="閉じる">×</button>
-          <h3 id="comment-sheet-title" class="comment-sheet-title">感想</h3>
-          <span class="comment-head-side" aria-hidden="true"></span>
-        </div>
-        <div id="comment-sheet-list" class="comment-sheet-list"></div>
-        <div class="comment-write-bar">
-          <button id="comment-write" type="button" class="comment-write">感想を書く</button>
-        </div>
-      </div>
-      <!-- 書く画面（全画面）。右上の「投稿」は1文字以上で押せる -->
-      <div id="comment-compose" class="comment-view" hidden>
-        <div class="comment-sheet-head">
-          <button id="comment-cancel" type="button" class="comment-head-x" aria-label="書くのをやめて一覧に戻る">×</button>
-          <h3 class="comment-sheet-title">感想</h3>
-          <button id="comment-post" type="button" class="comment-post" disabled>投稿</button>
-        </div>
-        <div class="comment-compose-body">
-          <div class="comment-sheet-name-row">
-            <span id="comment-sheet-avatar" class="comment-avatar" aria-hidden="true">読</span>
-            <input id="comment-name" class="comment-name" type="text" maxlength="20" placeholder="表示名（任意）" autocomplete="nickname" aria-label="表示名（任意）">
-          </div>
-          <textarea id="comment-input" class="comment-input" maxlength="140" placeholder="この話の感想を書いてみませんか" aria-label="感想"></textarea>
-        </div>
-        <p id="comment-count" class="comment-count" aria-live="polite">投稿できる文字数 0 / 140</p>
-      </div>
-    </div>
-  </div>
-
   <div id="quit-backdrop" hidden>
     <div id="quit-dialog" role="dialog" aria-label="作品をやめる">
       <p class="quit-heading">この作品をやめますか？</p>
@@ -176,7 +131,7 @@
   </div>
 </div>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
-<script src="data.js?v=20261216-0000"></script>
-<script src="app.js?v=20261216-0000"></script>
+<script src="data.js?v=20261216-0010"></script>
+<script src="app.js?v=20261216-0010"></script>
 </body>
 </html>

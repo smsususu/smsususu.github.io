@@ -20,7 +20,7 @@
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://smsususu.github.io/hitokuchi/ogp.png">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="style.css?v=20261215-2300">
+<link rel="stylesheet" href="style.css?v=20261215-2310">
 </head>
 <body>
 <div id="app">
@@ -127,23 +127,33 @@
 
   <div id="comment-sheet-backdrop" hidden>
     <div id="comment-sheet" role="dialog" aria-modal="true" aria-labelledby="comment-sheet-title">
-      <div class="comment-sheet-head" id="comment-sheet-head">
-        <span class="comment-sheet-handle" aria-hidden="true"></span>
-        <h3 id="comment-sheet-title" class="comment-sheet-title">感想</h3>
-        <button id="comment-close" type="button" class="comment-sheet-close" aria-label="閉じる">×</button>
+      <!-- 一覧（全画面）。下の「感想を書く」を押すと書く画面に切り替わる（2026-12-15） -->
+      <div id="comment-view-list" class="comment-view">
+        <div class="comment-sheet-head" id="comment-sheet-head">
+          <button id="comment-close" type="button" class="comment-head-x" aria-label="閉じる">×</button>
+          <h3 id="comment-sheet-title" class="comment-sheet-title">感想</h3>
+          <span class="comment-head-side" aria-hidden="true"></span>
+        </div>
+        <div id="comment-sheet-list" class="comment-sheet-list"></div>
+        <div class="comment-write-bar">
+          <button id="comment-write" type="button" class="comment-write">感想を書く</button>
+        </div>
       </div>
-      <div id="comment-sheet-list" class="comment-sheet-list"></div>
-      <div class="comment-sheet-form">
-      <div class="comment-sheet-name-row">
-        <span id="comment-sheet-avatar" class="comment-avatar" aria-hidden="true">読</span>
-        <input id="comment-name" class="comment-name" type="text" maxlength="20" placeholder="表示名（任意）" autocomplete="nickname" aria-label="表示名（任意）">
-      </div>
-      <textarea id="comment-input" class="comment-input" maxlength="200" rows="4" placeholder="読み終えた感想を書く" aria-label="感想"></textarea>
-      <div class="comment-sheet-actions">
-        <span id="comment-count" class="comment-count" aria-live="polite">0 / 200</span>
-        <button id="comment-cancel" type="button" class="comment-cancel">キャンセル</button>
-        <button id="comment-post" type="button" class="comment-post" disabled>投稿</button>
-      </div>
+      <!-- 書く画面（全画面）。右上の「投稿」は1文字以上で押せる -->
+      <div id="comment-compose" class="comment-view" hidden>
+        <div class="comment-sheet-head">
+          <button id="comment-cancel" type="button" class="comment-head-x" aria-label="書くのをやめて一覧に戻る">×</button>
+          <h3 class="comment-sheet-title">感想</h3>
+          <button id="comment-post" type="button" class="comment-post" disabled>投稿</button>
+        </div>
+        <div class="comment-compose-body">
+          <div class="comment-sheet-name-row">
+            <span id="comment-sheet-avatar" class="comment-avatar" aria-hidden="true">読</span>
+            <input id="comment-name" class="comment-name" type="text" maxlength="20" placeholder="表示名（任意）" autocomplete="nickname" aria-label="表示名（任意）">
+          </div>
+          <textarea id="comment-input" class="comment-input" maxlength="140" placeholder="この話の感想を書いてみませんか" aria-label="感想"></textarea>
+        </div>
+        <p id="comment-count" class="comment-count" aria-live="polite">投稿できる文字数 0 / 140</p>
       </div>
     </div>
   </div>
@@ -158,7 +168,7 @@
   </div>
 </div>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
-<script src="data.js?v=20261215-2300"></script>
-<script src="app.js?v=20261215-2300"></script>
+<script src="data.js?v=20261215-2310"></script>
+<script src="app.js?v=20261215-2310"></script>
 </body>
 </html>

@@ -1,137 +1,47 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ja">
 <head>
-<meta charset="UTF-8">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ひとくち文庫は引っ越しました</title>
 <meta name="robots" content="noindex">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>ひとくち文庫</title>
-<meta name="description" content="タイトルも作者も伏せた掌編が、ランダムに。読み終えたときだけ、明かされます。">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="canonical" href="https://hitokuchibunko.com/">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#111111">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="ひとくち文庫">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta property="og:title" content="ひとくち文庫">
-<meta property="og:description" content="タイトルも作者も伏せた掌編が、ランダムに。読み終えたときだけ、明かされます。">
-<meta property="og:type" content="website">
-<meta property="og:image" content="https://smsususu.github.io/hitokuchi/ogp.png">
-<meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="style.css?v=20261216-0800">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+  html,body{margin:0;height:100%;background:#fff;color:#111}
+  body{display:flex;align-items:center;justify-content:center;text-align:center;
+       font-family:"Hiragino Mincho ProN","Yu Mincho",serif;line-height:2;letter-spacing:.08em}
+  a{color:#111}
+</style>
 </head>
 <body>
-<div id="app">
-  <div id="progress" aria-hidden="true"></div>
-  <button id="menu-button" type="button" aria-label="メニュー" aria-haspopup="dialog" aria-expanded="false" aria-controls="sheet">
-    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
-  </button>
-
-  <!-- ホーム（表紙と一つにした。初めての人も2回目以降もここから。2026-12-15）
-       色は白と黒だけ。題字は縦書きで背表紙のように。いいね・履歴・足あとはメニューから
-       初めての人向けの説明と今日のひとことは外した（本人の判断 2026-12-15） -->
-  <section id="home" class="screen" hidden>
-    <p id="home-date" class="cover-date"></p>
-    <h1 class="home-spine" aria-label="ひとくち文庫"><span class="home-spine-text">ひとくち文庫</span></h1>
-    <button id="home-random" type="button" class="primary-button">読む</button>
-  </section>
-
-  <section id="stats" class="screen" hidden>
-    <h2 class="screen-heading">読書の足あと</h2>
-    <dl class="stats-list">
-      <div class="stats-item"><dt>これまで</dt><dd><span id="stats-total">0</span>本</dd></div>
-      <div class="stats-item"><dt>今週</dt><dd><span id="stats-week">0</span>本</dd></div>
-      <div class="stats-item"><dt>続けて読んだ日</dt><dd><span id="stats-streak">0</span>日</dd></div>
-    </dl>
-    <p class="stats-note">今週は月曜から数えます。1日1本でも読めば「続けて読んだ日」が伸びます。</p>
-    <button id="stats-back" type="button" class="text-button">ホームに戻る</button>
-  </section>
-
-  <section id="library" class="screen" hidden>
-    <h2 id="library-heading" class="screen-heading"></h2>
-    <div id="library-list" class="library-list"></div>
-    <div class="library-pager">
-      <button id="library-prev" type="button" class="text-button">前へ</button>
-      <span id="library-page-info" class="library-page-info"></span>
-      <button id="library-next" type="button" class="text-button">次へ</button>
-    </div>
-    <button id="library-back" type="button" class="text-button">ホームに戻る</button>
-  </section>
-
-  <section id="reader" class="screen" hidden>
-    <p id="reader-head" class="reader-head" hidden></p>
-    <div id="page-text" class="page-text"></div>
-    <p id="page-indicator" class="page-indicator"></p>
-  </section>
-
-  <section id="reveal" class="screen" hidden>
-    <p class="screen-label" id="reveal-count"></p>
-    <h2 id="reveal-title" class="reveal-title"></h2>
-    <div class="reveal-author-row">
-      <p id="reveal-author" class="reveal-author"></p>
-      <p id="reveal-ai-label" class="ai-label" hidden>AI</p>
-    </div>
-    <button id="reveal-footer" type="button" class="reveal-footer" aria-label="底本・出典の全文を見る"></button>
-    <!-- いいね（押す／外す）。コメント機能は本人の判断で外した（2026-12-15） -->
-    <p class="reveal-call">面白かったら、いいねを押してね！</p>
-    <div class="jump-actions">
-      <div class="jump-col">
-        <button id="reveal-like" type="button" class="jump-circle jump-circle-large" aria-label="いいね" aria-pressed="false">
-          <svg class="jump-icon jump-icon-thumb" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 21h4V9H2v12zM23 10c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"/></svg>
-          <span class="jump-like-times">いいね</span>
-        </button>
-        <p id="reveal-like-count" class="jump-count">—</p>
-      </div>
-    </div>
-    <button id="reveal-share" type="button" class="jump-share">
-      <svg class="jump-icon jump-icon-share" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 15V3M7 8l5-5 5 5M5 15v5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5"/></svg>
-      <span>この話をシェアする</span>
-    </button>
-    <button id="reveal-next" type="button" class="primary-button"></button>
-  </section>
-
-  <div id="sheet-backdrop" hidden>
-    <div id="sheet" role="dialog" aria-modal="true" aria-label="メニュー">
-      <form id="sheet-search" class="sheet-search" role="search">
-        <input id="search-input" type="search" placeholder="作品名・作者名でさがす" aria-label="作品名・作者名でさがす" enterkeyhint="search" autocomplete="off">
-        <button id="search-go" type="submit" class="search-go">さがす</button>
-      </form>
-      <button type="button" class="sheet-button" id="sheet-home">ホーム</button>
-      <button type="button" class="sheet-button" id="sheet-liked">いいねした話</button>
-      <button type="button" class="sheet-button" id="sheet-history">読書履歴</button>
-      <button type="button" class="sheet-button" id="sheet-stats">読書の足あと</button>
-      <div class="menu-settings">
-        <fieldset class="setting">
-          <legend>文字サイズ</legend>
-          <div class="segmented">
-            <label><input type="radio" name="fontsize" value="small"><span>小</span></label>
-            <label><input type="radio" name="fontsize" value="medium" checked><span>標準</span></label>
-            <label><input type="radio" name="fontsize" value="large"><span>大</span></label>
-          </div>
-        </fieldset>
-        <div class="setting setting-row">
-          <span id="dark-label">ダークモード</span>
-          <button id="dark-toggle" type="button" role="switch" aria-checked="false" aria-labelledby="dark-label"><span class="knob"></span></button>
-        </div>
-      </div>
-      <button type="button" class="sheet-button" id="sheet-quit">この作品をやめる</button>
-      <button type="button" class="sheet-button sheet-close" id="sheet-close">閉じる</button>
-    </div>
-  </div>
-
-  <div id="quit-backdrop" hidden>
-    <div id="quit-dialog" role="dialog" aria-label="作品をやめる">
-      <p class="quit-heading">この作品をやめますか？</p>
-      <button type="button" class="sheet-button" id="quit-reveal">作者を見て次へ</button>
-      <button type="button" class="sheet-button" id="quit-skip">見ずに次へ</button>
-      <button type="button" class="sheet-button sheet-close" id="quit-cancel">読み続ける</button>
-    </div>
-  </div>
-</div>
-<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
-<script src="data.js?v=20261216-0800"></script>
-<script src="app.js?v=20261216-0800"></script>
+<main>
+  <p>ひとくち文庫は<br>新しい場所に引っ越しました。</p>
+  <p><a id="go" href="https://hitokuchibunko.com/">hitokuchibunko.com へ</a></p>
+</main>
+<script>
+// 2026-12-16：ひとくち文庫は hitokuchibunko.com へ引っ越した。
+// この端末に残っているいいね・履歴・読んだ数・記録用の番号・表示設定を「#import=…」に入れて新しい場所へ送る。
+// 受け取る側（hitokuchibunko.com の app.js）は、まだ記録がない端末のときだけ取り込む。
+(function () {
+  var to = "https://hitokuchibunko.com/";
+  try {
+    var st = localStorage.getItem("hitokuchi_state_v2");
+    if (st) {
+      var d = { v: 1, state: st };
+      var uid = localStorage.getItem("atogaki_uid"); if (uid) d.uid = uid;
+      var g = localStorage.getItem("atogaki_group"); if (g) d.group = g;
+      var fs = localStorage.getItem("atogaki_fontsize"); if (fs) d.fontsize = fs;
+      var th = localStorage.getItem("atogaki_theme"); if (th) d.theme = th;
+      var bytes = new TextEncoder().encode(JSON.stringify(d)), bin = "";
+      for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      to += "#import=" + btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    }
+  } catch (e) {}
+  document.getElementById("go").href = to;
+  location.replace(to);
+})();
+</script>
 </body>
 </html>
